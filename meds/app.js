@@ -118,7 +118,7 @@ function demoSeed(){
   try { if (localStorage.getItem('meds.demoSeeded')) return; localStorage.setItem('meds.demoSeeded', '1'); } catch(e){ return; }
   if (DB.items.length) return;
   const iso = todayISO();
-  const base = [
+  DB.items = [
     { id:'demo1', name:'أوجمنتين 1 جم', dose:'قرص', photo:'img/p1.png', mode:'times',
       times:[{h:9,m:0},{h:17,m:0}], everyHours:8, start:{h:9,m:0}, durationDays:7, lead:10, startDate:iso, created:Date.now() },
     { id:'demo2', name:'كونكور 5', dose:'نص قرص', photo:'img/p2.png', mode:'times',
@@ -126,13 +126,17 @@ function demoSeed(){
     { id:'demo3', name:'فيتامين د', dose:'٧ نقط', photo:'img/p3.png', mode:'times',
       times:[{h:14,m:0}], everyHours:24, start:{h:14,m:0}, durationDays:0, lead:5, startDate:iso, created:Date.now()+2 }
   ];
-  DB.items = base; save();
+  save();
 }
 
 /* ---------- رسم ---------- */
 const ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICON_CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h2.6L8.2 6h7.6l1.6 2.5H20a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18v-8A1.5 1.5 0 0 1 4 8.5Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>';
 const ICON_GAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="10" r="1.8"/><path d="M3.5 17l4.6-4.2 3.4 3 3-2.6 6 5.3"/></svg>';
+const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+const ICON_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7h12M8 12h12M8 17h12"/><circle cx="4" cy="7" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="17" r="1.2" fill="currentColor"/></svg>';
+const ICON_CHART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg>';
+const ICON_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>';
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
 function photoHTML(it, cls){
@@ -146,7 +150,7 @@ function medCard(row){
   const cls = row.taken ? ' taken' : (row.late ? ' late' : '');
   const right = row.taken
     ? '<span class="done" data-act="untake" data-id="'+it.id+'" data-i="'+row.i+'">'+ICON_CHECK+'اتاخد</span>'
-    : '<button class="took" data-act="took" data-id="'+it.id+'" data-i="'+row.i+'">خدت</button>';
+    : '<button class="took" data-act="took" data-id="'+it.id+'" data-i="'+row.i+'">'+ICON_CHECK+'خدت</button>';
   return '<div class="med'+cls+'" data-act="edit" data-id="'+it.id+'">'+photoHTML(it)+
     '<div class="mi"><b>'+esc(it.name)+'</b><span class="tm"><span class="num">'+fmtTime(row.t.h, row.t.m)+'</span></span>'+
     (it.dose?'<span class="ds">'+esc(it.dose)+'</span>':'')+'</div>'+
@@ -159,19 +163,25 @@ function viewToday(){
   const all = dayList(iso);
   const late = all.filter(r => r.late && !r.taken);
   const rest = all.filter(r => !(r.late && !r.taken));
+  const doneN = all.filter(r => r.taken).length;
+  const pct = all.length ? Math.round(doneN / all.length * 100) : 0;
   let h = '<div class="top"><div><div class="ttl">الدوا</div><div class="sub">'+dayName(iso)+' '+dmy(iso)+'</div></div>'+
-          '<button class="icon-btn" data-act="add">+</button></div><div class="wrap">';
+          '<button class="icon-btn" data-act="add" aria-label="إضافة">'+ICON_PLUS+'</button></div><div class="wrap">';
+  if (all.length){
+    h += '<div class="sum"><div class="sum-big"><b>'+doneN+'</b><span>من '+all.length+'</span></div>'+
+         '<div class="sum-side"><div class="sum-lbl">جرعات النهاردة</div><div class="bar"><i style="width:'+pct+'%"></i></div></div></div>';
+  }
   if (!DB.items.length){
     h += '<div class="empty">مفيش دوا مسجل.<br>دوس + وزوّد أول صنف.</div>';
   } else if (!all.length){
     h += '<div class="empty">مفيش مواعيد النهاردة.</div>';
   } else {
-    if (late.length) h += '<div class="sec-h red"><span>متأخر</span><span class="cnt">'+late.length+'</span></div>' + late.map(medCard).join('');
-    if (rest.length) h += '<div class="sec-h"><span>النهاردة</span><span class="cnt">'+rest.length+'</span></div>' + rest.map(medCard).join('');
+    if (late.length) h += '<div class="sec-h red"><span class="dot"></span><span>متأخر</span><span class="cnt">'+late.length+'</span></div>' + late.map(medCard).join('');
+    if (rest.length) h += '<div class="sec-h"><span class="dot"></span><span>النهاردة</span><span class="cnt">'+rest.length+'</span></div>' + rest.map(medCard).join('');
   }
-  h += '<div style="display:flex;gap:12px;margin-top:16px">'+
-       '<button class="btn ghost" data-act="hist" style="margin-top:0">السجل</button>'+
-       '<button class="btn ghost" data-act="items" style="margin-top:0">الأدوية</button></div>';
+  h += '<div style="display:flex;gap:12px;margin-top:18px">'+
+       '<button class="btn ghost" data-act="hist" style="margin-top:0">'+ICON_CHART+'السجل</button>'+
+       '<button class="btn ghost" data-act="items" style="margin-top:0">'+ICON_LIST+'الأدوية</button></div>';
   h += '</div>';
   return h;
 }
@@ -240,12 +250,12 @@ function viewItems(){
       return '<div class="med" data-act="edit" data-id="'+it.id+'">'+photoHTML(it)+
              '<div class="mi"><b>'+esc(it.name)+'</b><span class="tm">'+sum+'</span>'+
              '<span class="ds">'+esc(it.dose||'')+(it.dose?' · ':'')+dur+'</span></div>'+
-             '<span class="chev">›</span></div>';
+             '<span class="chev">'+ICON_CHEV+'</span></div>';
     }).join('');
   }
   return '<div class="top"><button class="icon-btn" data-act="back">×</button>'+
          '<div style="text-align:center"><div class="ttl">الأدوية</div><div class="sub">'+DB.items.length+' صنف</div></div>'+
-         '<button class="icon-btn" data-act="add">+</button></div>'+
+         '<button class="icon-btn" data-act="add">'+ICON_PLUS+'</button></div>'+
          '<div class="wrap">'+rows+'</div>';
 }
 
@@ -258,8 +268,9 @@ function viewHist(){
     const list = dayList(k);
     const tot = list.length, done = list.filter(r => r.taken).length;
     const ok = tot > 0 && done === tot;
-    rows += '<div class="hist-day"><span>'+dayName(k)+' '+dmy(k)+'</span>'+
-            (tot ? '<span class="'+(ok?'ok':'no')+'">'+done+' من '+tot+'</span>' : '<span style="color:#A9B7B0">مفيش مواعيد</span>')+'</div>';
+    const st = !tot ? 'none' : (done === 0 ? 'no' : (ok ? 'ok' : 'part'));
+    rows += '<div class="hist-day"><span class="st '+st+'"></span><span class="d">'+dayName(k)+' '+dmy(k)+'</span>'+
+            (tot ? '<span class="v '+(ok?'ok':'')+'">'+done+' من '+tot+'</span>' : '<span style="color:#A9B7B0">مفيش مواعيد</span>')+'</div>';
   }
   return '<div class="top"><button class="icon-btn" data-act="back">×</button><div style="text-align:center"><div class="ttl">السجل</div></div><span style="width:42px"></span></div>'+
          '<div class="wrap"><div class="card" style="padding:6px 14px">'+rows+'</div></div>';

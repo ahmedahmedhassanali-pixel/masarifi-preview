@@ -5,6 +5,18 @@ const NAMES = [
   { k: 'fajr', t: 'الفجر' }, { k: 'dhuhr', t: 'الظهر' }, { k: 'asr', t: 'العصر' },
   { k: 'maghrib', t: 'المغرب' }, { k: 'isha', t: 'العشاء' }
 ];
+const ICON = {
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>',
+  fajr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M7 14a5 5 0 0 1 10 0"/><path d="M12 4.5v2M5.2 8.2l1.4 1.4M18.8 8.2l-1.4 1.4"/></svg>',
+  dhuhr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>',
+  asr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="3.6"/><path d="M12 5v2M4.8 9.2l1.5 1.5M19.2 9.2l-1.5 1.5M2.5 20h19"/></svg>',
+  maghrib: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M7 14a5 5 0 0 1 10 0"/><path d="M12 5v3M12 18v1.6M9.5 8.6 12 11l2.5-2.4"/></svg>',
+  isha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.8A8.6 8.6 0 1 1 9.2 3.8a6.7 6.7 0 0 0 11 11Z"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.4l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.7 8a1.7 1.7 0 0 0-.4-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V2a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1.1Z"/></svg>'
+};
+const P_ICON = { fajr:'fajr', dhuhr:'dhuhr', asr:'asr', maghrib:'maghrib', isha:'isha' };
+
 let S = { open: '', dnd: false };
 let CFG = load();
 
@@ -64,13 +76,30 @@ function nextPrayer(){
   return null;
 }
 
+function progressPct(){
+  const now = Date.now();
+  let prev = null, next = null;
+  for (let d = -1; d < 2; d++){
+    const day = new Date(); day.setDate(day.getDate() + d);
+    const iso = todayISO(day);
+    const t = timesFor(day);
+    NAMES.forEach(n => {
+      const at = toDate(iso, isoFromTime(t[n.k])).getTime();
+      if (at <= now) { if (!prev || at > prev) prev = at; }
+      else { if (!next || at < next) next = at; }
+    });
+  }
+  if (!prev || !next || next <= prev) return 0;
+  return Math.max(2, Math.min(100, Math.round((now - prev) / (next - prev) * 100)));
+}
+
 function render(){
   const iso = todayISO();
   const t = timesFor(new Date());
   const np = nextPrayer();
   const now = Date.now();
-  let h = '<div class="top"><div><div class="ttl">الصلاة</div><div class="sub">'+dayName(iso)+' '+dmy(iso)+' · '+CITY.name+'</div></div>'+
-          '<button class="icon-btn" data-act="dnd">'+(S.dnd?'🔕':'⚙')+'</button></div><div class="wrap">';
+  let h = '<div class="top"><div><div class="ttl">الصلاة</div><div class="sub">'+dayName(iso)+' '+dmy(iso)+' · '+ICON.pin+CITY.name+'</div></div>'+
+          '<button class="icon-btn" data-act="dnd">'+ICON.gear+'</button></div><div class="wrap">';
   /* الكارت الأخضر */
   if (np){
     const left = minsUntil(new Date(np.at));
@@ -78,19 +107,21 @@ function render(){
     h += '<div class="card hero"><div class="hl">الصلاة الجاية</div>'+
       '<div class="hname">'+np.n.t+'</div>'+
       '<div class="htime num">'+PRAY.fmt(atD.getHours()+atD.getMinutes()/60)+'</div>'+
-      '<div class="hsub">بعد '+hmText(left)+'</div></div>';
+      '<div class="hbar"><i style="width:'+progressPct()+'%"></i></div>'+
+      '<div class="hsub">'+ICON.clock+'بعد '+hmText(left)+'</div></div>';
   }
   /* الخمس صلوات */
-  h += '<div class="card" style="padding:6px 12px">';
+  h += '<div class="plist">';
   NAMES.forEach(n => {
     const hm = isoFromTime(t[n.k]);
     const at = toDate(iso, hm).getTime();
     const isNext = np && np.n.k === n.k;
     const passed = at < now;
-    h += '<div class="prow'+(isNext?' on':'')+(S.open===n.k?' open':'')+'" data-act="row" data-k="'+n.k+'">'+
-         '<span class="pname">'+n.t+'</span>'+
-         '<span class="plead">'+(CFG.lead[n.k] ? ('قبل '+CFG.lead[n.k]+' د') : 'من غير تنبيه')+'</span>'+
-         '<span class="ptime num'+(passed?' passed':'')+'">'+PRAY.fmt(t[n.k])+'</span></div>';
+    h += '<div class="prow'+(isNext?' on':'')+(passed?' passed':'')+(S.open===n.k?' open':'')+'" data-act="row" data-k="'+n.k+'">'+
+         '<span class="pico">'+ICON[P_ICON[n.k]]+'</span>'+
+         '<div class="pmi"><span class="pname">'+n.t+'</span>'+
+         '<span class="plead">'+(CFG.lead[n.k] ? ('تنبيه قبل '+CFG.lead[n.k]+' دقايق') : 'من غير تنبيه')+'</span></div>'+
+         '<span class="ptime num">'+PRAY.fmt(t[n.k])+'</span></div>';
     if (S.open === n.k){
       h += '<div class="pexp">'+
         '<div class="lbl">تنبيه قبل الصلاة</div><div class="chips">'+
