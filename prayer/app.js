@@ -101,7 +101,7 @@ function render(){
   h += '</div>';
   /* السكوت */
   h += '<div class="card"><div class="rowline"><div><div class="lbl" style="margin:0">اسكت الموبايل وقت الصلاة</div>'+
-       '<div class="sub2">'+(S.dnd ? 'الإذن ممنوح' : 'محتاج إذن «الوصول لوضع عدم الإزعاج»')+'</div></div>'+
+       '<div class="sub2">'+(!window.MedNative ? 'ده بيشتغل في التطبيق على الموبايل بس' : (S.dnd ? 'الإذن ممنوح' : 'محتاج إذن «الوصول لوضع عدم الإزعاج»'))+'</div></div>'+
        '<button class="toggle'+(CFG.silent?' on':'')+'" data-act="silent"><span></span></button></div>';
   if (CFG.silent){
     h += '<div class="lbl" style="margin:14px 0 0">مدة السكوت بعد الأذان</div><div class="chips">'+
