@@ -126,6 +126,8 @@ function demoSeed(){
     { id:'demo3', name:'فيتامين د', dose:'٧ نقط', photo:'img/p3.png', mode:'times',
       times:[{h:14,m:0}], everyHours:24, start:{h:14,m:0}, durationDays:0, lead:5, startDate:iso, created:Date.now()+2 }
   ];
+  DB.log = DB.log || {};
+  DB.log[iso] = { 'demo2#0': Date.now() };
   save();
 }
 
@@ -138,6 +140,7 @@ const ICON_LIST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_CHART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-6M22 19H2"/></svg>';
 const ICON_CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg>';
 const ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const ICON_BIGCHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
 
 function photoHTML(it, cls){
   const c = cls || 'ph';
@@ -145,14 +148,15 @@ function photoHTML(it, cls){
   const ch = (it.name || '?').trim().charAt(0);
   return '<div class="'+c+'">'+ch+'</div>';
 }
-function medCard(row){
+function medCard(row, isNext){
   const it = row.it;
-  const cls = row.taken ? ' taken' : (row.late ? ' late' : '');
+  const cls = row.taken ? ' taken' : ((row.late ? ' late' : '') + (isNext ? ' next' : ''));
   const right = row.taken
-    ? '<span class="done" data-act="untake" data-id="'+it.id+'" data-i="'+row.i+'">'+ICON_CHECK+'اتاخد</span>'
-    : '<button class="took" data-act="took" data-id="'+it.id+'" data-i="'+row.i+'">'+ICON_CHECK+'خدت</button>';
+    ? '<span class="done" data-act="untake" data-id="'+it.id+'" data-i="'+row.i+'" role="button" aria-label="اتاخد — دوس ترجّعه">'+ICON_BIGCHECK+'</span>'
+    : '<button class="took" data-act="took" data-id="'+it.id+'" data-i="'+row.i+'" aria-label="خدت">'+ICON_BIGCHECK+'</button>';
   return '<div class="med'+cls+'" data-act="edit" data-id="'+it.id+'">'+photoHTML(it)+
-    '<div class="mi"><b>'+esc(it.name)+'</b><span class="tm"><span class="num">'+fmtTime(row.t.h, row.t.m)+'</span></span>'+
+    '<div class="mi">'+(isNext ? '<span class="nx">'+(row.late ? 'دلوقتي' : 'الجاية')+'</span>' : '')+
+    '<b>'+esc(it.name)+'</b><span class="tm"><span class="num">'+fmtTime(row.t.h, row.t.m)+'</span></span>'+
     (it.dose?'<span class="ds">'+esc(it.dose)+'</span>':'')+'</div>'+
     right+'</div>';
 }
@@ -161,8 +165,13 @@ function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&'
 function viewToday(){
   const iso = todayISO();
   const all = dayList(iso);
-  const late = all.filter(r => r.late && !r.taken);
-  const rest = all.filter(r => !(r.late && !r.taken));
+  const byTime = (a, b) => a.min - b.min;
+  const pending = all.filter(r => !r.taken).sort(byTime);
+  const late = pending.filter(r => r.late);
+  const rest = pending.filter(r => !r.late);
+  const took = all.filter(r => r.taken).sort(byTime);
+  const nextRow = pending.length ? pending[0] : null;
+  const isNextRow = r => nextRow && r.it.id === nextRow.it.id && r.i === nextRow.i;
   const doneN = all.filter(r => r.taken).length;
   const pct = all.length ? Math.round(doneN / all.length * 100) : 0;
   let h = '<div class="top"><div><div class="ttl">الدوا</div><div class="sub">'+dayName(iso)+' '+dmy(iso)+'</div></div>'+
@@ -176,8 +185,9 @@ function viewToday(){
   } else if (!all.length){
     h += '<div class="empty">مفيش مواعيد النهاردة.</div>';
   } else {
-    if (late.length) h += '<div class="sec-h red"><span class="dot"></span><span>متأخر</span><span class="cnt">'+late.length+'</span></div>' + late.map(medCard).join('');
-    if (rest.length) h += '<div class="sec-h"><span class="dot"></span><span>النهاردة</span><span class="cnt">'+rest.length+'</span></div>' + rest.map(medCard).join('');
+    if (late.length) h += '<div class="sec-h red"><span class="dot"></span><span>متأخر</span><span class="cnt">'+late.length+'</span></div>' + late.map(r => medCard(r, isNextRow(r))).join('');
+    if (rest.length) h += '<div class="sec-h"><span class="dot"></span><span>النهاردة</span><span class="cnt">'+rest.length+'</span></div>' + rest.map(r => medCard(r, isNextRow(r))).join('');
+    if (took.length) h += '<div class="sec-h done-h"><span class="dot"></span><span>اتاخد</span><span class="cnt">'+took.length+'</span></div>' + took.map(r => medCard(r, false)).join('');
   }
   h += '<div style="display:flex;gap:12px;margin-top:18px">'+
        '<button class="btn ghost" data-act="hist" style="margin-top:0">'+ICON_CHART+'السجل</button>'+
