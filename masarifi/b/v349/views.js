@@ -746,6 +746,8 @@ function pkgStatus(f){
   return { txt: 'باقي ' + dl + ' يوم', cls: '' };
 }
 function fxcSel(list, selId, kind){
+  /* واحد بس: اسم البند سطر صغير — مفيش سلكتور على زرار واحد */
+  if (list.length < 2) return `<div class="fxc-one">${esc((list[0] || {}).name || '')}</div>`;
   return `<div class="fxc-sw">${list.map(f => `<button type="button" class="${f.id === selId ? 'on' : ''}" data-act="fixSel" data-k="${kind}" data-id="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>`;
 }
 function fxcJamBody(f){
