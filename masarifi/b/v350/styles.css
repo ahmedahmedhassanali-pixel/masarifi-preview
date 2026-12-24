@@ -2753,3 +2753,25 @@ html[data-font="old"] body,html[data-font="old"] .num,html[data-font="old"] butt
 .fxc-tot{display:flex;align-items:center;justify-content:space-between;padding:2px 4px;font-size:13px;font-weight:800;color:var(--muted)}
 .fxc-tot b{font-size:15px;font-weight:800;color:var(--ink)}
 .fxc-tot b i{font-style:normal;font-size:10px;color:var(--muted);margin-inline-start:2px}
+
+/* ================= v350: الدايرة والبار والمنطقة اللي فوقهم أكبر ================= */
+.exG-top{gap:6px}
+.exG-ring svg{width:172px;height:172px}
+.exG-ringcol{max-width:none;gap:5px}
+.exG-ringcol .exG-per{font-size:10.5px;padding:3px 11px}
+.exG-center{gap:3px}
+.exG-cl{font-size:10.5px}
+.exG-cp{font-size:20px}
+.exG-cr{font-size:16px}
+.exG-left{gap:6px}
+.exG-left .exG-side{padding:8px 8px;gap:4px}
+.exG-left .exG-side .one-dot{width:8px;height:8px;border-radius:2.5px}
+.exG-left .exG-side span{font-size:10.5px}
+.exG-left .exG-side b{font-size:13px}
+.exG-left .exG-side em{font-size:9px;min-width:22px;flex:0 0 22px}
+@media (max-width:379px){
+  .exG-ring svg{width:150px;height:150px}
+  .exG-cp{font-size:19px}
+  .exG-cr{font-size:15px}
+  .exG-cl{font-size:10px}
+}

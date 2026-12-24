@@ -2102,13 +2102,14 @@ function oneAcc(cls, title, sub, value, body, extra){
 /* G: رئيسية واحدة — الحلقة يمين، وجوّاها صافي الربح والمتبقي، وتحتها الثابتة يمين والمتغيرة شمال */
 function ringHero(fx, vr, profit, left){
   const f0 = Number(fx) || 0, v0 = Number(vr) || 0, tot = f0 + v0;
-  const R = 64, C = 2 * Math.PI * R;
+  /* v350: دايرة أكبر وبار أتخن */
+  const R = 60, C = 2 * Math.PI * R, SW = 19;
   const pf = tot ? f0 / tot * C : 0, pv = tot ? v0 / tot * C : 0;
   const lc = left < 0 ? '#D0342C' : '#136F54';
-  return `<span class="exG-wrap"><svg class="exG-svg" viewBox="0 0 160 160" width="212" height="212" aria-hidden="true">
-    <circle cx="80" cy="80" r="${R}" fill="none" stroke="#E9F1ED" stroke-width="15"/>
-    ${pf ? `<circle cx="80" cy="80" r="${R}" fill="none" stroke="#136F54" stroke-width="15" stroke-dasharray="${pf.toFixed(2)} ${(C - pf).toFixed(2)}" transform="rotate(-90 80 80)"/>` : ''}
-    ${pv ? `<circle cx="80" cy="80" r="${R}" fill="none" stroke="#8FD3B8" stroke-width="15" stroke-dasharray="${pv.toFixed(2)} ${(C - pv).toFixed(2)}" stroke-dashoffset="${(-pf).toFixed(2)}" transform="rotate(-90 80 80)"/>` : ''}
+  return `<span class="exG-wrap"><svg class="exG-svg" viewBox="0 0 160 160" width="172" height="172" aria-hidden="true">
+    <circle cx="80" cy="80" r="${R}" fill="none" stroke="#E9F1ED" stroke-width="${SW}"/>
+    ${pf ? `<circle cx="80" cy="80" r="${R}" fill="none" stroke="#136F54" stroke-width="${SW}" stroke-dasharray="${pf.toFixed(2)} ${(C - pf).toFixed(2)}" transform="rotate(-90 80 80)"/>` : ''}
+    ${pv ? `<circle cx="80" cy="80" r="${R}" fill="none" stroke="#8FD3B8" stroke-width="${SW}" stroke-dasharray="${pv.toFixed(2)} ${(C - pv).toFixed(2)}" stroke-dashoffset="${(-pf).toFixed(2)}" transform="rotate(-90 80 80)"/>` : ''}
   </svg>
   <div class="exG-center">
     <span class="exG-cl">صافي ربح الفترة</span>
