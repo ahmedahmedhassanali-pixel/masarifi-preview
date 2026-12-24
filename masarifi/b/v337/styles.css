@@ -2622,3 +2622,4 @@ button.exG-days-h .one-chev{position:absolute;inset-inline-start:2px;top:50%;tra
 .expadd-body .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .expadd-body .btn{padding:10px 12px;font-size:14px}
 .expadd-body .qa-sel{display:flex;align-items:center;gap:8px;background:#F2F8F4;border:1px solid #DCE7E1;border-radius:11px;padding:7px 10px;font-size:13px;font-weight:800;color:#0F5A45}
+.hero-daybar{justify-content:flex-start}

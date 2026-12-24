@@ -1981,7 +1981,7 @@ function dayHeroHTML(){
   S.draft = draft;
   const c2 = calcDay(draft);
   return `<div class="big-card day-hero${other ? ' other' : ''}">
-      ${other ? `<div class="hero-daybar"><span>بتعرض يوم <b class="num">${dmy(iso)}</b> · ${dayName(iso)}</span><button class="hero-back" type="button" data-act="heroToday">النهاردة</button></div>` : ''}
+      ${other ? `<div class="hero-daybar"><span>بتعرض يوم <b class="num">${dmy(iso)}</b> · ${dayName(iso)}</span></div>` : ''}
       <div class="hero-top">
         <div class="hero-profit">
           <div class="k">صافي ربح اليوم <button class="exG-uadd hero-add" type="button" data-act="dayForm" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
@@ -4565,7 +4565,8 @@ document.addEventListener('click', e => {
   }
   if (act === 'heroDay') {
     const iso = el.dataset.date || todayISO();
-    S.heroDate = (iso === todayISO()) ? null : iso;
+    /* العين بالتبديل: نفس اليوم المفتوح تتضغط تاني → ترجع للنهاردة */
+    S.heroDate = (iso === todayISO() || S.heroDate === iso) ? null : iso;
     S.dayDate = null; S.dayDraft = null;
     render();
     return;
