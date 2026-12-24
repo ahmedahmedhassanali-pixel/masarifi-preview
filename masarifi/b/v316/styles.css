@@ -2411,3 +2411,12 @@ a.exG-side{color:inherit;text-decoration:none}
 .qa-t{position:relative}
 .qa-t.done{border-color:#136F54;background:#F1F8F4}
 .qa-done{position:absolute;top:4px;left:6px;font-size:12px;font-weight:800;color:#136F54}
+/* بارات صغيرة في شيت بند الصيانة: التاجر/سعر القطعة والصنايعي/مصناعية */
+.mbar-row{display:flex;gap:8px;margin-bottom:10px}
+.mbar-row .field{margin-bottom:0}
+.mbar{flex:1;display:flex;align-items:center;gap:6px;border:1px solid #E1EBE6;border-radius:12px;padding:4px 10px;background:#fff;min-width:0}
+.mbar-l{font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.mbar input.input{border:0;background:none;padding:0;height:30px;font-size:14px;font-weight:800;width:100%;min-width:0}
+.mbar .pick-field{border:0;background:none;padding:0;height:30px;width:100%;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
+.mbar .pick-list{position:absolute;z-index:5;background:#fff;border:1px solid #E1EBE6;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);margin-top:6px;max-height:220px;overflow:auto;width:calc(100% - 0px)}
+.mbar.pick{position:relative;flex-wrap:wrap}

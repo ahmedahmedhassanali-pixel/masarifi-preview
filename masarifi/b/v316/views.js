@@ -71,10 +71,10 @@ function atRoot(){
    الشيت المفتوح بيتسجل عليه الشاشة اللي اتفتح منها (SHEET_SCREEN)، وأول رجوع بيقفل الشيتات
    كلها ويرجّع نفس الشاشة للهيستوري، فالضغطة ما بتاكلش شاشة والشاشات ما بتتكررش. */
 let SHEET_SCREEN = '';
-function armBack(){ BACK_ARMED = true; SHEET_SCREEN = location.hash || '#/result'; }
+function armBack(){ BACK_ARMED = true; SHEET_SCREEN = location.hash || homeRoute(); }
 function dropBackArm(){ BACK_ARMED = false; SHEET_SCREEN = ''; }
 function absorbBack(){
-  try { history.pushState(null, '', SHEET_SCREEN || location.hash || '#/result'); } catch(e){}
+  try { history.pushState(null, '', SHEET_SCREEN || location.hash || homeRoute()); } catch(e){}
   SHEET_SCREEN = '';
 }
 function syncBackGuard(){
@@ -655,10 +655,6 @@ function expSegSheetHTML(){
       <b class="num exE-v${it.amount ? '' : ' z'}">${money(it.amount)}</b>
     </button>`;
   return `<div class="exS">
-    <div class="exS-tabs">
-      <button class="exS-tab ${seg === 'fixed' ? 'on' : ''}" type="button" data-act="seg" data-s="fixed">الثابتة <b class="num">${money(D.fx)}</b></button>
-      <button class="exS-tab ${seg === 'var' ? 'on' : ''}" type="button" data-act="seg" data-s="var">المتغيرة <b class="num">${money(D.vr)}</b></button>
-    </div>
     <div class="exS-tot"><span>${seg === 'fixed' ? 'إجمالي الثابتة' : 'إجمالي المتغيرة'}</span><b class="num">${money(total)} <i>ج.م</i></b></div>
     <div class="exS-list">${rows.length ? rows.map(row).join('') : '<div class="empty">مفيش بنود</div>'}</div>
     <button class="exS-add" type="button" data-act="addVar">+ مصروف جديد</button>
@@ -2349,11 +2345,13 @@ const IC_CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 }
 function contactById(id){ return allContacts().filter(x => x.id === id)[0] || null; }
 /* خانة اختيار من الكونتاكتس: بتفتح ليستة جواها صنايعية وقطع غيار */
-function contactPickerHTML(mk, selId, label, only){
+function contactPickerHTML(mk, selId, label, only, compact){
   const cur = selId ? contactById(selId) : null;
   const one = (id, name, kind) => `<button type="button" class="pick-row" data-act="pickContact" data-target="${mk}" data-id="${esc(id)}" data-name="${esc(name)}"><span class="pr-nm">${esc(name)}</span>${kind ? `<span class="pr-type ${kind === 'parts' ? 'tr' : 'mn'}">${kind === 'parts' ? 'تاجر' : 'صانيعي'}</span>` : ''}</button>`;
   const block = (list, lab, kind) => list.length ? `<div class="pick-lab">${lab}</div>` + list.map(c => one(c.id, c.name, kind)).join('') : '';
-  return `<div class="field"><label>${label} <span class="fopt">اختياري</span></label>
+  const cls = compact ? 'field mbar pick' : 'field';
+  const lab = compact ? `<span class="mbar-l">${label}</span>` : `<label>${label} <span class="fopt">اختياري</span></label>`;
+  return `<div class="${cls}">${lab}
     <input type="hidden" data-mk="${mk}" value="${cur ? esc(cur.id) : ''}">
     <button type="button" class="pick-field" data-act="togglePick" data-target="${mk}"><span class="pf-val">${cur ? esc(cur.name) : 'بدون'}</span><span class="pf-ar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8A9AA3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
     <div class="pick-list" id="pick-${mk}" style="display:none">
@@ -2723,15 +2721,15 @@ function editMaintItemSheet(k){
       })()}
       <div class="field"><label>كل كم</label><input class="input" type="text" inputmode="numeric" data-mk="km" value="${ev.km || ''}" placeholder="\u2014"></div>
 
-      <div class="frow2">
-        ${contactPickerHTML('src', ((DB.settings.maintSrc || {})[k]) || '', 'التاجر', 'parts')}
-        <div class="field"><label>سعر القطعة (إجباري)</label><input class="input" type="text" inputmode="decimal" data-mk="price" value="${itemPrice(k) ? money(itemPrice(k)) : ''}" placeholder="\u2014"></div>
+      <div class="mbar-row">
+        ${contactPickerHTML('src', ((DB.settings.maintSrc || {})[k]) || '', 'التاجر', 'parts', true)}
+        <div class="mbar"><span class="mbar-l">سعر القطعة</span><input class="input" type="text" inputmode="decimal" data-mk="price" value="${itemPrice(k) ? money(itemPrice(k)) : ''}" placeholder="0"></div>
       </div>
       ${k === 'oil' ? `<div class="field"><label>سعر فلتر الزيت (اختياري)</label><input class="input" type="text" inputmode="decimal" data-mk="filter" value="${oilFilterAmt(k) ? money(oilFilterAmt(k)) : ''}" placeholder="\u2014"></div>
 ` : ''}
-      <div class="frow2">
-        ${contactPickerHTML('mech', ((DB.settings.maintMech || {})[k]) || '', 'الصانيعي', 'mech')}
-        <div class="field"><label>مصناعية (إجباري)</label><input class="input" type="text" inputmode="decimal" data-mk="labor" value="${itemLabor(k) ? money(itemLabor(k)) : ''}" placeholder="\u2014"></div>
+      <div class="mbar-row">
+        ${contactPickerHTML('mech', ((DB.settings.maintMech || {})[k]) || '', 'الصنايعي', 'mech', true)}
+        <div class="mbar"><span class="mbar-l">مصناعية</span><input class="input" type="text" inputmode="decimal" data-mk="labor" value="${itemLabor(k) ? money(itemLabor(k)) : ''}" placeholder="0"></div>
       </div>
       <div class="field"><label>عداد الكيلومتر (اختياري)</label>
         <div class="odobox">العداد الحالي ${money(sheetOdo.cur)} كم · القادم للتغيير ${sheetOdo.next == null ? '\u2014' : money(sheetOdo.next) + ' كم'}</div>
