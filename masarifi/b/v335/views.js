@@ -386,6 +386,17 @@ function render(){
   /* الشكل الجديد صفحة واحدة: مفيش شريط تابات سفلي في أي صفحة */
   try { const _ex = expVariant(); document.body.classList.toggle('sp-one', _ex === 'G' || _ex === 'H' || _ex === 'I'); } catch(e){}
   viewEl.classList.toggle('day-screen', route === 'today' || route === 'log');
+  /* ارتفاع الهيدر الحقيقي (بيختلف مع النوتش) + قفل سكرول الصفحة في الرئيسية */
+  try {
+    const hd = document.querySelector('header.appbar');
+    const hh = hd ? Math.round(hd.getBoundingClientRect().height) : 62;
+    document.documentElement.style.setProperty('--hdr', (hh + 12) + 'px');
+  } catch(e){}
+  try {
+    const lock = route === 'expenses';
+    document.documentElement.classList.toggle('exp-lock', lock);
+    document.body.classList.toggle('exp-lock', lock);
+  } catch(e){}
   const tabRoute = route;
   document.querySelectorAll('.drawer-item[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === tabRoute));
   const bbHome = document.querySelector('.bb-home'); if (bbHome) bbHome.classList.toggle('on', tabRoute === 'result');
@@ -1974,7 +1985,7 @@ function dayHeroHTML(){
           <div class="k">صافي ربح اليوم <button class="exG-uadd hero-add" type="button" data-act="dayForm" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
           <div class="v"><span class="num" id="hProfit">${money(c2.profit)}</span> <span class="egp">ج.م</span></div>
         </div>
-        ${fuelRangeHTML().replace('<div class="fill-strip', '<div id="hFill" class="fill-strip')}
+        ${fillStripHTML(iso)}
       </div>
       <div class="hero-grid">
         <div class="hc"><span>الكيلومترات</span><b class="num" id="hKm">${money(c2.km)}</b></div>
@@ -1983,6 +1994,10 @@ function dayHeroHTML(){
       </div>
       ${gasFiguresHTML(iso)}
     </div>`;
+}
+/* شريط التفويلة في كارت أوبر: الضغط عليه بيفتح تعديل التفويلات */
+function fillStripHTML(iso){
+  return fuelRangeHTML().replace('<div class="fill-strip', '<div id="hFill" data-act="fillEdit" data-date="' + (iso || todayISO()) + '" class="fill-strip');
 }
 /* تسجيل اليوم تحت كارت أوبر في نفس الصفحة — النتيجة بتتحدّث وهو بيكتب */
 function dayFormHTML(){
@@ -2031,7 +2046,7 @@ function dayFormLive(){
     S.draft = { date: S.dayDate, start: d.start, end: d.end, uber: d.uber, gasPaid: paid };
     put('hProfit', money(c.profit)); put('hKm', money(c.km)); put('hUber', money(d.uber || 0)); put('hMaint', money(c.maintTotal));
     const hf = document.getElementById('hFill');
-    if (hf) hf.outerHTML = fuelRangeHTML().replace('<div class="fill-strip', '<div id="hFill" class="fill-strip');
+    if (hf) hf.outerHTML = fillStripHTML(S.heroDate || todayISO());
     const gc = document.getElementById('gFigCost'); if (gc) gc.textContent = money(c.fuel);
     const gl = document.getElementById('gFigLeft'); if (gl) { gl.textContent = money(left); gl.classList.toggle('neg', left < 0); }
   }
@@ -4333,6 +4348,9 @@ document.addEventListener('click', e => {
   if (act === 'fuelSlot') {
     const iso = (S.draft && S.draft.date) ? S.draft.date : todayISO();
     return fuelModal(el.dataset.k, null, iso);
+  }
+  if (act === 'fillEdit') {
+    return fillQuickModal(el.dataset.date || (S.draft && S.draft.date) || todayISO());
   }
   if (act === 'fillNow') {
     /* «فولت»: بيسجّل العداد اللي مكتوب دلوقتي ويبدأ العد من جديد */
