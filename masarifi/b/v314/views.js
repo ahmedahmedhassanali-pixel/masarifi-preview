@@ -378,7 +378,7 @@ function render(){
   varOrderOnce();
   /* الشهر الميلادي هو حدود الحساب: أول ما الشهر يتغيّر نبدأ شهر جديد من صفر تلقائي */
   try { if (ensureCurMonth()) setTimeout(() => toast('شهر جديد: ' + monthLabel(periodGet().from) + ' — الأرقام بدأت من صفر'), 700); } catch(e){}
-  if (!location.hash) { try { history.replaceState(null, '', '#/expenses'); } catch(e){} }
+  if (!location.hash) { try { history.replaceState(null, '', homeRoute()); } catch(e){} }
   const h = location.hash || '#/result';
   const parts = h.replace(/^#\//,'').split('/');
   const route = parts[0] || 'result';
@@ -1532,6 +1532,7 @@ function expData(){
   const purchTotal = Math.round(purchRows.reduce((a, v) => a + vAmt(v), 0) * 100) / 100;
   return { per, ranged, fx, vr, varRows, purchRows, otherRows, vAmt, purchTotal };
 }
+function homeRoute(){ try { const ex = expVariant(); return (ex === 'G' || ex === 'H' || ex === 'I') ? '#/expenses' : '#/result'; } catch(e){ return '#/result'; } }
 function expVariant(){ try { return (new URLSearchParams(location.search).get('ex') || 'G').toUpperCase(); } catch(e){ return 'G'; } }
 function expensesHTML(){
   const ex = expVariant();
@@ -4984,10 +4985,10 @@ function boot(){
   /* أي تغيير في الهاش من برّه (لينك مباشر/اختبار) بيعيد ضبط خطوة الرجوع */
   window.addEventListener('hashchange', function(){ BACK_ARMED = false; render(); });
   /* الرئيسية هي النتيجة: أي شاشة قديمة محفوظة في اللينك من آخر مرة تتشال وقت الفتح */
-  try { if (location.hash && location.hash !== '#/result') history.replaceState(null, '', '#/result'); } catch(e){}
+  try { if (location.hash && location.hash !== homeRoute()) history.replaceState(null, '', homeRoute()); } catch(e){}
   /* خطوة احتياطية واحدة وقت الفتح: عشان الرجوع والشيت مفتوح يقفل الشيت بدل ما يخرج من التطبيق.
      الشيتات نفسها مش بتضيف أي خطوة، فالشاشات ما بتتكررش في الهيستوري. */
-  try { if (!history.state || !history.state.appRoot) history.pushState({ appRoot:1 }, '', '#/result'); } catch(e){}
+  try { if (!history.state || !history.state.appRoot) history.pushState({ appRoot:1 }, '', homeRoute()); } catch(e){}
   render();
   /* شاشة الفتح بتتشال أول ما التطبيق يرسم — باللوجو مش بشاشة بيضا */
   try { if (window.__appReady) requestAnimationFrame(function(){ window.__appReady(); }); } catch(e){}
@@ -4999,8 +5000,8 @@ function boot(){
     _hidAt = 0;
     if (!drawer.hidden) return;
     if (document.querySelector('#app .drawer-wrap:not(#drawer)')) return;
-    if (routeNow() === 'result') return;
-    try { history.replaceState(null, '', '#/result'); } catch(e){}
+    if (routeNow() === 'result' || routeNow() === 'expenses') return;
+    try { history.replaceState(null, '', homeRoute()); } catch(e){}
     render(); syncBackGuard();
   });
   new MutationObserver(syncSheetLock).observe(document.getElementById('app'), { childList: true });
