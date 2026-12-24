@@ -2424,3 +2424,93 @@ a.exG-side{color:inherit;text-decoration:none}
 /* زرار + الصغير جوه كارت أوبر القديم */
 .hero-profit .k{display:flex;align-items:center;gap:6px}
 .hero-add{width:22px;height:22px;font-size:15px;padding:0 0 1px}
+
+/* ============ v320: الرئيسية على شاشة واحدة + كارت أوبر بألوان التطبيق ============ */
+.exG{padding-bottom:10px}
+.exG-hero{gap:8px;padding:2px 0 0}
+.exG-top{gap:4px}
+.exG-ring svg{width:166px;height:166px}
+.exG-cl{font-size:9px}
+.exG-cp{font-size:17px}
+.exG-cr{font-size:12.5px}
+.exG-tot span{font-size:11px}
+.exG-tot b{font-size:21px}
+.exG-tot b i{font-size:10px}
+.exG-per{font-size:9.5px}
+.exG-split{gap:8px}
+.exG-side{padding:8px 10px;gap:5px;border-radius:13px}
+.exG-side span{font-size:12px}
+.exG-side b{font-size:14px}
+.exG-side em{font-size:10px}
+.exG-side .one-dot{width:8px;height:8px}
+.exG-side .exG-uadd{width:22px;height:22px;font-size:15px}
+.exG-lsum{padding:10px 13px}
+.exG-lt{font-size:14px}
+.exG-lt em{font-size:10.5px}
+.exG-lv{font-size:15px}
+.exG-log .exG-lbody{max-height:46vh;overflow:auto}
+
+/* كارت أوبر في الرئيسية: أبيض/أخضر فاتح زي باقي الكروت */
+.exG-hero>.day-hero{background:var(--card,#fff);color:var(--ink,#12211C);border:1px solid #E6EDEA;border-radius:16px;
+  padding:10px 12px 9px;margin-bottom:0;box-shadow:0 2px 10px rgba(14,87,65,.06)}
+.exG-hero>.day-hero .hero-top{align-items:center;gap:8px}
+.exG-hero>.day-hero .hero-profit .k{font-size:11px;font-weight:800;color:#5C6D77;opacity:1}
+.exG-hero>.day-hero .hero-profit .v{font-size:25px;margin-top:1px;letter-spacing:-.6px;color:#136F54}
+.exG-hero>.day-hero .hero-profit .v .num{color:#136F54}
+.exG-hero>.day-hero .hero-profit .v .egp{color:#5C6D77;opacity:1;font-size:11px;font-weight:800}
+.exG-hero>.day-hero .hero-add{background:#E8F4EE;color:#136F54;border:1px solid #CFE3DA}
+/* شريط التفويلة */
+.exG-hero>.day-hero .fill-strip{width:52%;max-width:190px;padding:7px 9px 8px;border-radius:12px;
+  background:#F2F8F4;border:1px solid #DCE7E1}
+.exG-hero>.day-hero .fs-lbl{font-size:10px;font-weight:800;color:#5F7A70}
+.exG-hero>.day-hero .fs-val b{font-size:19px;color:#0F5A45;letter-spacing:-.5px}
+.exG-hero>.day-hero .fs-val i{font-size:10px;color:#6B7F76}
+.exG-hero>.day-hero .fs-bar-row{gap:6px;margin-top:7px}
+.exG-hero>.day-hero .fs-bar{height:5px;background:#DCE7E1}
+.exG-hero>.day-hero .fs-bar i{background:#136F54}
+.exG-hero>.day-hero .fs-add{padding:5px 11px;font-size:12.5px;border-radius:9px;background:#E8F4EE;color:#0F5A45;border:1px solid #CFE3DA}
+.exG-hero>.day-hero .fill-strip.low{background:#FFF7E6;border-color:#F2DDA8}
+.exG-hero>.day-hero .fill-strip.low .fs-val b{color:#9A6B00}
+.exG-hero>.day-hero .fill-strip.low .fs-bar i{background:#E2A93B}
+.exG-hero>.day-hero .fill-strip.over{background:#FDF0EE;border-color:#F0C9C2}
+.exG-hero>.day-hero .fill-strip.over .fs-val b{color:#C0392B}
+.exG-hero>.day-hero .fill-strip.over .fs-bar i{background:#D0342C}
+.exG-hero>.day-hero .fill-strip.none{background:#F2F8F4;border-color:#DCE7E1}
+.exG-hero>.day-hero .fill-strip.none .fs-val b{color:#0F5A45}
+.exG-hero>.day-hero .fill-strip.none .fs-bar i{background:#8FD3B8}
+/* الأرقام */
+.exG-hero>.day-hero .hero-grid{margin-top:8px;padding-top:2px;border-top:1px solid #EDF2F0}
+.exG-hero>.day-hero .hc{padding:6px 4px 2px}
+.exG-hero>.day-hero .hc:nth-child(-n+2){border-inline-end:1px solid #EDF2F0}
+.exG-hero>.day-hero .hc span{min-height:20px;font-size:10.5px;color:#6B7F76;margin-bottom:3px}
+.exG-hero>.day-hero .hc b{font-size:17px;color:#12211C}
+/* الغاز */
+.exG-hero>.day-hero .gas-figs{margin:8px 0 0;padding:7px 4px;border-radius:12px;background:#F3F8F6;gap:4px}
+.exG-hero>.day-hero .gas-figs .gf{gap:2px}
+.exG-hero>.day-hero .gas-figs .gf i{font-size:10px;color:#6B7F76;min-height:16px}
+.exG-hero>.day-hero .gas-figs .gf b{font-size:15px;color:#12211C}
+.exG-hero>.day-hero .gas-figs .gf b.neg{color:#D0342C}
+
+/* ============ v321: سجل أوبر شيت فوق الرئيسية + العين بتعرض اليوم جوّه السجل ============ */
+button.exG-log{width:100%;border:1px solid #E6EDEA;background:var(--card,#fff);font-family:inherit;text-align:right;cursor:pointer}
+button.exG-log:active{opacity:.85}
+button.exG-log .one-chev{color:#7C8F87}
+.exG-leye.on{background:#136F54;border-color:#136F54;color:#fff}
+.lgd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#F3F8F6;border:1px solid #DCE7E1;border-radius:14px;padding:10px 13px;margin-bottom:8px}
+.lgd-top span{font-size:12px;font-weight:800;color:#5F7A70}
+.lgd-top b{font-size:19px;font-weight:800;color:#136F54}
+.lgd-top b i{font-style:normal;font-size:10.5px;color:#6B7F76}
+.lgd-list{max-height:56vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.lgd{border-bottom:1px solid #F1F5F3}
+.lgd:last-child{border-bottom:0}
+.lgd .exG-lrow{border-bottom:0}
+.lgd.open{background:#F8FBF9;border-radius:12px;border-bottom:0;margin-bottom:4px}
+.lgd-p{padding:2px 12px 12px;display:grid;grid-template-columns:1fr 1fr;gap:7px 10px}
+.lgd-r{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#fff;border:1px solid #E6EDEA;border-radius:11px;padding:7px 10px}
+.lgd-r span{font-size:11px;font-weight:800;color:#6B7F76}
+.lgd-r b{font-size:14px;font-weight:800;color:#12211C}
+.lgd-r b i{font-style:normal;font-size:9.5px;color:#8A9A93}
+.lgd-r b.neg{color:#D0342C}
+.lgd-edit{grid-column:1 / -1;margin-top:2px;padding:9px 12px;font-size:13.5px}
+.lgd-list{scrollbar-width:none}
+.lgd-list::-webkit-scrollbar{display:none}

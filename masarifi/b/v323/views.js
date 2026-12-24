@@ -941,26 +941,24 @@ function daySheet(date){
       <div class="field"><label>بداية اليوم (كم)</label><input class="input" type="text" inputmode="numeric" value="${fmtOdo(rec.start)}" data-mk="start" placeholder="0"></div>
       <div class="field"><label>نهاية اليوم (كم)</label><input class="input" type="text" inputmode="numeric" value="${fmtOdo(rec.end)}" data-mk="end" placeholder="0"></div>
     </div>
-    <div class="grid2">
-      <div class="field" style="margin-bottom:0"><label>إجمالي أوبر</label><input class="input" type="text" inputmode="decimal" value="${rec.uber}" data-mk="uber" placeholder="0"></div>
-      <div class="field" style="margin-bottom:0"><label>غاز وبنزين مدفوع</label><input class="input" type="text" inputmode="decimal" value="${rec.gasPaid}" data-mk="gasPaid" placeholder="0"></div>
-    </div>`,
+    <div class="field" style="margin-bottom:0"><label>إجمالي أوبر</label><input class="input" type="text" inputmode="decimal" value="${rec.uber}" data-mk="uber" placeholder="0"></div>`,
     v => {
       const st = numv(v.start), en = numv(v.end);
       if (v.start === '' || v.end === '' || !(en > st)) { toast('كمّل بداية ونهاية اليوم'); return false; }
       const target = v.date || rec.date;
       if (isNew) {
-        DB.days.push({ id: uid('d'), date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: numv(v.gasPaid) || 0 });
+        DB.days.push({ id: uid('d'), date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: 0 });
         DB.days.sort((a,b) => a.date < b.date ? -1 : 1);
         saveDB(); closeModal(); toast('اتسجل يوم ' + dmy(target) + ' ✓'); render();
         return;
       }
       const i = DB.days.findIndex(x => x.date === rec.date);
       if (i < 0) return;
-      DB.days[i] = Object.assign({}, DB.days[i], { date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: numv(v.gasPaid) || 0 });
+      /* الغاز والبنزين بيتعدلوا من شيت التفويلة بس — بنسيب اللي متسجل زي ما هو */
+      DB.days[i] = Object.assign({}, DB.days[i], { date: target, start: st, end: en, uber: numv(v.uber) || 0 });
       /* لو اللي اتعدل هو يوم النهاردة نفسه: بار اليوم يفضل مطابق — غير كده ملموسش */
       if (target === todayISO() && S.draft && S.draft.date === target) {
-        S.draft = { date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: numv(v.gasPaid) || 0, _startTouched: true };
+        S.draft = { date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: numv(rec.gasPaid) || 0, _startTouched: true };
       }
       saveDB(); render(); toast('اتحفظ ✓');
     }, 'حفظ',
@@ -1942,25 +1940,52 @@ function dayHeroHTML(){
       ${gasFiguresHTML(iso)}
     </div>`;
 }
+const LOG_EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+/* سجل أوبر: بار في الرئيسية بيفتح شيت فوق نفس الصفحة — والعين بتعرض اليوم جوّه السجل */
 function uberLogHTML(){
   const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
   const t = dayTotals(days);
-  const rows = days.map(d => {
+  return `<button class="exG-log exG-lsum" type="button" data-act="openUberLog">
+      <span class="exG-lt">سجل أوبر<em>${days.length ? days.length + (days.length === 1 ? ' يوم' : ' أيام') : 'مفيش أيام'}</em></span>
+      <b class="num exG-lv"><i>صافي السجل</i>${money(t.profit)} <i>ج.م</i></b>
+      <svg class="one-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>`;
+}
+function uberLogSheet(){
+  const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
+  const t = dayTotals(days);
+  const body = days.length ? days.map(d => {
     const c = calcDay(d);
-    return `<div class="exG-lrow" role="button" tabindex="0" data-act="editDay" data-date="${d.date}">
-      <span class="exG-ld"><b>${dmy(d.date)}</b><em>${dayName(d.date)}</em></span>
-      <span class="exG-lp ${c.profit >= 0 ? 'pos' : 'neg'}"><i>صافي الربح</i><b class="num">${money(c.profit)}</b></span>
-      <button class="exG-leye" type="button" data-act="openDay" data-date="${d.date}" aria-label="افتح اليوم في أوبر"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    const open = S.logDay === d.date;
+    const paid = gasPaidOn(d.date);
+    const left = Math.round(((Number(c.fuel) || 0) - paid) * 100) / 100;
+    const fills = (DB.fuel || []).filter(f => (f.date || '') === d.date);
+    const g1 = fills.filter(f => fuelKindOf(f) === 'gas1').reduce((a,f) => a + (numv(f.amount) || 0), 0);
+    const g2 = fills.filter(f => fuelKindOf(f) === 'gas2').reduce((a,f) => a + (numv(f.amount) || 0), 0);
+    const odo = fills.map(f => numv(f.odo)).filter(Boolean);
+    return `<div class="lgd${open ? ' open' : ''}">
+      <button class="exG-lrow" type="button" data-act="logDay" data-date="${d.date}">
+        <span class="exG-ld"><b>${dmy(d.date)}</b><em>${dayName(d.date)}</em></span>
+        <span class="exG-lp ${c.profit >= 0 ? 'pos' : 'neg'}"><i>صافي الربح</i><b class="num">${money(c.profit)}</b></span>
+        <span class="exG-leye${open ? ' on' : ''}">${LOG_EYE}</span>
+      </button>
+      ${open ? `<div class="lgd-p">
+        <div class="lgd-r"><span>الكيلومترات</span><b class="num">${money(c.km)} <i>كم</i></b></div>
+        <div class="lgd-r"><span>إجمالي أوبر</span><b class="num">${money(d.uber || 0)} <i>ج.م</i></b></div>
+        <div class="lgd-r"><span>صيانة وزيوت</span><b class="num">${money(c.maintTotal)} <i>ج.م</i></b></div>
+        <div class="lgd-r"><span>تكلفة الغاز</span><b class="num">${money(c.fuel)} <i>ج.م</i></b></div>
+        <div class="lgd-r"><span>المدفوع</span><b class="num">${money(paid)} <i>ج.م</i></b></div>
+        <div class="lgd-r"><span>الباقي</span><b class="num${left < 0 ? ' neg' : ''}">${money(left)} <i>ج.م</i></b></div>
+        ${g1 ? `<div class="lgd-r"><span>تفويلة ١</span><b class="num">${money(g1)} <i>ج.م</i></b></div>` : ''}
+        ${g2 ? `<div class="lgd-r"><span>تفويلة ٢</span><b class="num">${money(g2)} <i>ج.م</i></b></div>` : ''}
+        ${odo.length ? `<div class="lgd-r"><span>عداد التفويلة</span><b class="num">${money(odo[odo.length - 1])} <i>كم</i></b></div>` : ''}
+        <button class="btn ghost lgd-edit" type="button" data-act="editDay" data-date="${d.date}">تعديل اليوم</button>
+      </div>` : ''}
     </div>`;
-  }).join('');
-  return `<details class="exG-log">
-      <summary class="exG-lsum">
-        <span class="exG-lt">سجل أوبر<em>${days.length ? days.length + (days.length === 1 ? ' يوم' : ' أيام') : 'مفيش أيام'}</em></span>
-        <b class="num exG-lv"><i>صافي السجل</i>${money(t.profit)} <i>ج.م</i></b>
-        <svg class="one-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-      </summary>
-      <div class="exG-lbody">${days.length ? rows : '<div class="empty">مفيش أيام</div>'}</div>
-    </details>`;
+  }).join('') : '<div class="empty">مفيش أيام</div>';
+  return modal('سجل أوبر', `
+    <div class="lgd-top"><span>صافي السجل</span><b class="num">${money(t.profit)} <i>ج.م</i></b></div>
+    <div class="lgd-list">${body}</div>`, false);
 }
 function jamCountText(){
   const n = (DB.fixed || []).filter(isJam).length;
@@ -4385,17 +4410,14 @@ document.addEventListener('click', e => {
   if (act === 'editDay') {
     return daySheet(el.dataset.date);
   }
-  if (act === 'openDay') {
+  if (act === 'openUberLog') {
+    S.logDay = null;
+    return uberLogSheet();
+  }
+  if (act === 'logDay') {
     const iso = el.dataset.date;
-    const rec = (DB.days || []).filter(x => x.date === iso)[0];
-    S.draft = rec
-      ? { id: rec.id, date: rec.date, start: rec.start, end: rec.end, uber: rec.uber, gasPaid: numv(rec.gasPaid) || 0 }
-      : { date: iso, start: '', end: '', uber: '', gasPaid: '' };
-    S.fuelPick = ''; S.fuelPend = null; S.viewBack = iso;
-    go('#/today');
-    render();
-    window.scrollTo(0, 0);
-    return;
+    S.logDay = (S.logDay === iso) ? null : iso;
+    return uberLogSheet();
   }
   if (act === 'viewDay') {
     const iso = el.dataset.date;
