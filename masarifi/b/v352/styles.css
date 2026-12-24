@@ -2769,3 +2769,10 @@ html[data-font="old"] body,html[data-font="old"] .num,html[data-font="old"] butt
   .exG-cr{font-size:15px}
   .exG-cl{font-size:10px}
 }
+
+/* ================= v352: قلم تعديل في شيت البند + شهور قبض متعددة في كارت الجمعية ================= */
+.sheet-edit{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border:1.5px solid #CFE3DA;border-radius:11px;background:#F3F8F6;color:#0E5741;padding:0;margin-inline-start:2px}
+.sheet-edit svg{display:block}
+.sheet-edit:active{transform:scale(.94)}
+.fxc-ln .ctl{flex-wrap:wrap;justify-content:flex-end}
+.fxc-more{margin-top:7px;font-size:11.5px;font-weight:800;color:var(--muted)}

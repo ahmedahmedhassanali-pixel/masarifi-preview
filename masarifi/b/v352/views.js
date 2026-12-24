@@ -706,9 +706,12 @@ function jamRun(f){
   if (f && f.date) marks.push(String(f.date).slice(0, 7));
   marks.sort();
   const startMk = marks.filter(x => /^\d{4}-\d{2}$/.test(x))[0] || todayISO().slice(0, 7);
-  if (!end) return { cells: [], paid: 0, end: '', startMk, paidSet };
+  const paysAll = jamPayList(f);
+  const lastPay = paysAll.length ? paysAll[paysAll.length - 1] : '';
+  const runEnd = (end && lastPay) ? (end > lastPay ? end : lastPay) : (end || lastPay);
+  if (!runEnd) return { cells: [], paid: 0, end: '', startMk, paidSet };
   let y = Number(startMk.slice(0, 4)), m = Number(startMk.slice(5, 7));
-  const ey = Number(end.slice(0, 4)), em = Number(end.slice(5, 7));
+  const ey = Number(runEnd.slice(0, 4)), em = Number(runEnd.slice(5, 7));
   const cells = [];
   while ((y * 12 + m) <= (ey * 12 + em) && cells.length < 24) {
     cells.push(y + '-' + String(m).padStart(2, '0'));
@@ -753,21 +756,32 @@ function fxcSel(list, selId, kind){
 function fxcJamBody(f){
   const run = jamRun(f);
   const day = fixPayDay(f);
-  const left = jamLeftText(run.end);
-  /* الشهر الجاي = أول شهر مش مدفوع من الشهر الحالي — لو كله مدفوع، أول واحد مش مدفوع */
+  /* شهور القبض: ممكن أكتر من شهر — لو مفيش، بنعرض شهر النهاية */
+  const pays = jamPayList(f);
+  const paySet = pays.length ? pays : (run.end ? [run.end] : []);
   const nowMk = todayISO().slice(0, 7);
+  let nearest = '';
+  for (let i = 0; i < paySet.length; i++) if (paySet[i] >= nowMk) { nearest = paySet[i]; break; }
+  if (!nearest && paySet.length) nearest = paySet[paySet.length - 1];
+  const left = nearest ? jamLeftText(nearest) : '';
+  /* الشهر الجاي = أول شهر مش مدفوع من الشهر الحالي — لو كله مدفوع، أول واحد مش مدفوع */
   let nextIdx = -1;
   run.cells.forEach((mk, i) => { if (nextIdx < 0 && mk >= nowMk && run.paidSet.indexOf(mk) < 0) nextIdx = i; });
   if (nextIdx < 0) run.cells.forEach((mk, i) => { if (nextIdx < 0 && run.paidSet.indexOf(mk) < 0) nextIdx = i; });
   const months = run.cells.map((mk, i) => {
-    const isEnd = mk === run.end, isPaid = run.paidSet.indexOf(mk) >= 0;
+    const isPay = paySet.indexOf(mk) >= 0, isPaid = run.paidSet.indexOf(mk) >= 0;
     let cls = '', lab = String(i + 1);
-    if (isEnd) { cls = 'pay'; lab = '\u2605'; }
+    if (isPay) { cls = 'pay'; lab = '\u2605'; }
     else if (isPaid) cls = 'on';
     else if (i === nextIdx) cls = 'next';
     return `<div class="${cls}">${lab}</div>`;
   }).join('');
   const tag = run.cells.length ? (run.paid + ' من ' + run.cells.length + ' مدفوع') : 'حدّد الشهور';
+  const chips = paySet.length
+    ? paySet.map(mk => `<button class="fxc-p two" type="button" data-act="jamPick" data-id="${esc(f.id)}" data-which="pay">${jamMonthLabel(mk)}</button>`).join('')
+    : `<button class="fxc-p two" type="button" data-act="jamPick" data-id="${esc(f.id)}" data-which="pay">اختار الشهر</button>`;
+  const leftTxt = left ? (left === 'خلصت' ? ' · خلصت' : ' · باقي ' + left) : '';
+  const more = nearest ? `<div class="fxc-more">أقرب قبض ${jamMonthLabel(nearest)}${leftTxt}</div>` : '';
   return `<div class="fxc-hd">
       <span class="fxc-ic">${expIconSvg(f.icon || expIconKey(f.name), 18)}</span>
       <button class="fxc-amt" type="button" data-act="fixedSheet" data-id="${esc(f.id)}">${money(Number(f.amount) || 0)} <i>ج.م</i></button>
@@ -775,7 +789,8 @@ function fxcJamBody(f){
     </div>
     ${months ? `<div class="fxc-months">${months}</div>` : ''}
     <div class="fxc-ln"><s>يوم الدفع</s><div class="ctl">${[1, 5, 10, 15, 25].map(d => `<button class="fxc-p${d === day ? ' on' : ''}" type="button" data-act="fixDay" data-id="${esc(f.id)}" data-d="${d}">${d}</button>`).join('')}</div></div>
-    <div class="fxc-ln"><s>شهر القبض</s><div class="ctl"><button class="fxc-p two" type="button" data-act="jamPick" data-id="${esc(f.id)}" data-which="end">${run.end ? jamMonthLabel(run.end) : 'اختار الشهر'}</button>${left ? `<b>· ${left}</b>` : ''}</div></div>
+    <div class="fxc-ln"><s>شهر القبض</s><div class="ctl">${chips}</div></div>
+    ${more}
     <div class="fxc-ln"><s>الجاية</s><div class="ctl"><b>${fixDayText(fixNextPay(f))}</b></div></div>`;
 }
 function fxcPkgBody(f){
@@ -1484,6 +1499,8 @@ function fixedSheet(id){
       <div class="jam-cell jam-tap" data-act="jamPick" data-id="${f.id}" data-which="end"><span>هتنتهي في</span><b class="num">${jamMonthLabel(j.end)}</b></div>
       ${jamLeftText(j.end) ? `<div class="jam-left"><span>فاضل</span><b>${jamLeftText(j.end)}</b></div>` : ''}
     </div>` : '';
+  const pencil = `<button class="sheet-edit" type="button" data-act="editFixed" data-id="${esc(f.id)}" aria-label="تعديل">`
+    + '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l4 4"/></svg></button>';
   const mwF = modal(f.name, `
     <div class="pg-sum"><span>المبلغ الشهري</span><b class="num">${money(f.amount)} ج.م</b></div>
     <div class="pg-sum" style="margin-top:8px"><span>الشهر</span><b>${AR_MONTHS[Number(mk.slice(5,7))-1]} ${mk.slice(0,4)}</b></div>
@@ -1492,7 +1509,7 @@ function fixedSheet(id){
     `,
     null, 'تمام',
     () => { confirmSheet('احذف بند ' + esc(f.name) + '؟', () => { DB.fixed = DB.fixed.filter(x => x.id !== f.id); saveDB(); render(); toast('اتشال'); }); },
-    false);
+    pencil);
   tapTitleToEdit(document.getElementById('modalWrap'), 'editFixed', f.id);
   return mwF;
 }
