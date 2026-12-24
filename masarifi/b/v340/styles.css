@@ -2643,3 +2643,10 @@ button.exG-days-h .one-chev{position:absolute;inset-inline-start:2px;top:50%;tra
 /* ============ v339: تاريخ الشهر فوق الدايرة · إجمالي المصاريف فوق البارات ============ */
 .exG-ringcol{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;max-width:152px}
 .exG-ringcol .exG-per{font-size:9px;font-weight:800;color:#6B7F76;text-align:center;line-height:1.25;letter-spacing:0}
+
+/* ============ v340: الشكل C — التاريخ chip فوق الدايرة + الإجمالي بار زي الثابتة والمتغيرة ============ */
+.exG-ringcol .exG-per{background:#F2F8F4;border:1px solid #DCE7E1;border-radius:99px;padding:2px 9px;font-size:9px;color:#0F5A45;font-weight:800}
+.exG-left .exG-tot{flex-direction:row;align-items:center;gap:6px;background:#F3F8F6;border:1px solid #DCE7E1;border-radius:13px;padding:7px 10px;width:100%}
+.exG-left .exG-tot span{font-size:11.5px;font-weight:800;color:#5F7A70}
+.exG-left .exG-tot b{margin-inline-start:auto;font-size:15px;color:#136F54}
+.exG-left .exG-tot b i{font-size:9px;color:#6B7F76}
