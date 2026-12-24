@@ -2123,9 +2123,13 @@ function expAddPick(kind, name, id){
     const f = (DB.fixed || []).filter(x => x.id === id)[0];
     if (f) {
       const mk = monthKeyNow();
-      if (fixedPaid(f, mk)) { closeModal(); toast(esc(f.name) + ' مدفوع خلاص'); return; }
-      setFixedPaid(f, mk, true);
-      closeModal(); render(); toast(esc(f.name) + ' مدفوع ✓');
+      const wasPaid = fixedPaid(f, mk);
+      if (!wasPaid) setFixedPaid(f, mk, true);
+      /* بنفضل جوه المصاريف: الشيت والقايمة بيفضلوا مفتوحين والعلامة ✓ بتظهر على طول */
+      render();
+      if (document.getElementById('expSheet')) refreshExp();
+      renderExpAdd();
+      toast(esc(f.name) + (wasPaid ? ' مدفوع خلاص' : ' مدفوع ✓'));
       return;
     }
   }
