@@ -2692,3 +2692,10 @@ html[data-totc="3"] .exG-left .exG-side.tot .one-dot{background:#C08A2E}
   .exG-left .exG-side{padding:7px 6px;gap:4px}
   .exG-left .exG-side.tot span{font-size:10px}
 }
+
+/* ============ v345: بار «سجل أوبر» بنفس أخضر بار إجمالي المصاريف ============ */
+.exG-days:not(.open){background:transparent;border-color:transparent;box-shadow:none;padding:0;min-height:0}
+.exG-days button.exG-days-h{background:#136F54;border-radius:14px;padding:11px 12px;color:#FFFFFF;box-shadow:0 3px 10px rgba(19,111,84,.20)}
+.exG-days button.exG-days-h>span{color:#FFFFFF}
+.exG-days button.exG-days-h .one-chev{color:#CFE7DC}
+.exG-days.open{padding-top:6px}
