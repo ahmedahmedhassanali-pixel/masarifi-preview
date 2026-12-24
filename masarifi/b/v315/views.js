@@ -935,9 +935,11 @@ function monthClosedSheet(rng){
 }
 function daySheet(date){
   const d = DB.days.find(x => x.date === date);
-  if (!d) return;
-  const rec = { date:d.date, start:d.start, end:d.end, uber:d.uber, gasPaid:d.gasPaid };
-  return modal('تعديل يوم ' + dmy(rec.date), `
+  /* مفيش يوم مسجل بالتاريخ ده: بنفتح شيت فاضي وبنسجله أول ما يحفظ */
+  const rec = d ? { date:d.date, start:d.start, end:d.end, uber:d.uber, gasPaid:d.gasPaid }
+                : { date: date || todayISO(), start: '', end: '', uber: '', gasPaid: '' };
+  const isNew = !d;
+  return modal((isNew ? 'سجّل يوم ' : 'تعديل يوم ') + dmy(rec.date), `
     <div class="date-row"><span class="lbl">التاريخ</span>${dateFieldHTML('', rec.date, 'data-mk="date"')}</div>
     <div class="grid2">
       <div class="field"><label>بداية اليوم (كم)</label><input class="input" type="text" inputmode="numeric" value="${fmtOdo(rec.start)}" data-mk="start" placeholder="0"></div>
@@ -951,6 +953,12 @@ function daySheet(date){
       const st = numv(v.start), en = numv(v.end);
       if (v.start === '' || v.end === '' || !(en > st)) { toast('كمّل بداية ونهاية اليوم'); return false; }
       const target = v.date || rec.date;
+      if (isNew) {
+        DB.days.push({ id: uid('d'), date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: numv(v.gasPaid) || 0 });
+        DB.days.sort((a,b) => a.date < b.date ? -1 : 1);
+        saveDB(); closeModal(); toast('اتسجل يوم ' + dmy(target) + ' ✓'); render();
+        return;
+      }
       const i = DB.days.findIndex(x => x.date === rec.date);
       if (i < 0) return;
       DB.days[i] = Object.assign({}, DB.days[i], { date: target, start: st, end: en, uber: numv(v.uber) || 0, gasPaid: numv(v.gasPaid) || 0 });
@@ -1903,7 +1911,7 @@ function expensesG(){
       <div class="exG-split">
         <div class="exG-side f" data-act="openExpSeg" data-seg="fixed" role="button" tabindex="0">
           <i class="one-dot"></i><span>الثابتة</span><b class="num">${money(D.fx)}</b><em class="num">${tot ? Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
-          <button class="exG-uadd" type="button" data-act="addFixed" aria-label="أضف بند ثابت">+</button>
+          <button class="exG-uadd" type="button" data-act="addVar" data-only="fixed" aria-label="علم على مصروف ثابت">+</button>
         </div>
         <div class="exG-side v" data-act="openExpSeg" data-seg="var" role="button" tabindex="0">
           <i class="one-dot"></i><span>المتغيرة</span><b class="num">${money(D.vr)}</b><em class="num">${tot ? 100 - Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
@@ -2039,7 +2047,7 @@ function expAddSheet(only){
   wrap.innerHTML = `
     <div class="drawer-bg" data-act="closeModal"></div>
     <div class="sheet expadd-sheet">
-      <div class="sheet-h"><span>إضافة مصروف</span><button class="sheet-x" data-act="closeModal" aria-label="قفل">✕</button></div>
+      <div class="sheet-h"><span>${only === 'fixed' ? 'علم على مصروف ثابت' : only === 'var' ? 'مصروف متغير' : 'إضافة مصروف'}</span><button class="sheet-x" data-act="closeModal" aria-label="قفل">✕</button></div>
       <div class="sheet-b" id="expAddBody"></div>
     </div>`;
   document.getElementById('app').appendChild(wrap);
@@ -2084,8 +2092,15 @@ function renderExpAdd(){
   const list = expNameList();
   const only = st.only || '';
   const vars = list.filter(x => x.kind === 'var' && only !== 'fixed'), fixes = list.filter(x => x.kind === 'fix' && only !== 'var');
-  const tile = x => `<button class="qa-t" data-act="expPick" data-kind="${x.kind}" data-n="${esc(x.n)}"${x.id ? ` data-id="${x.id}"` : ''}>
-      <span class="qa-ic">${expIconSvg(x.icon, 20)}</span><span class="qa-n">${esc(x.n)}</span></button>`;
+  const tile = x => {
+    let done = false;
+    if (x.kind === 'fix' && x.id) {
+      const f = (DB.fixed || []).filter(y => y.id === x.id)[0];
+      done = !!(f && fixedPaid(f, monthKeyNow()));
+    }
+    return `<button class="qa-t${done ? ' done' : ''}" data-act="expPick" data-kind="${x.kind}" data-n="${esc(x.n)}"${x.id ? ` data-id="${x.id}"` : ''}>
+      <span class="qa-ic">${expIconSvg(x.icon, 20)}</span><span class="qa-n">${esc(x.n)}</span>${done ? '<span class="qa-done">✓</span>' : ''}</button>`;
+  };
   b.innerHTML = `
     ${vars.length ? `<div class="qa-h">المتغيرة</div><div class="qa-grid">${vars.map(tile).join('')}</div>` : ''}
     ${fixes.length ? `<div class="qa-h">الثابتة</div><div class="qa-grid">${fixes.map(tile).join('')}</div>` : ''}

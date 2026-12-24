@@ -2407,3 +2407,7 @@ a.exG-side{color:inherit;text-decoration:none}
 .exG-tool{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1px solid #E6EDEA;border-radius:16px;padding:12px 8px;font:inherit;font-size:12.5px;font-weight:800;color:var(--ink);text-decoration:none;cursor:pointer}
 .exG-tool svg{color:#136F54;flex:0 0 auto}
 .exG-tool:active{transform:scale(.985)}
+/* اختيار بند: علامة ✓ على المدفوع */
+.qa-t{position:relative}
+.qa-t.done{border-color:#136F54;background:#F1F8F4}
+.qa-done{position:absolute;top:4px;left:6px;font-size:12px;font-weight:800;color:#136F54}
