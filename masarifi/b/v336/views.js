@@ -414,6 +414,7 @@ function render(){
   }
   (map[route] || viewToday)();
   refreshExp();
+  if (S.expAddOpen) { try { renderExpAdd(); } catch(e){} }
   window.scrollTo(0,0);
   syncBackGuard();
 }
@@ -1946,7 +1947,7 @@ function expensesG(){
   const r = reportRange(per.from, per.to);
   const profit = Number(r.t.profit) || 0;
   const left = profit - tot;
-  return `<div class="exG${S.dayDate ? ' dayf-open' : ''}">
+  return `<div class="exG${(S.dayDate || S.expAddOpen) ? ' dayf-open' : ''}">
     <div class="exG-hero">
       <div class="exG-top">
         <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
@@ -1964,6 +1965,7 @@ function expensesG(){
       </div>
       ${dayHeroHTML()}
       ${dayFormHTML()}
+      ${expAddPanelHTML()}
       ${uberLogHTML()}
     </div>
   </div>`;
@@ -2161,19 +2163,20 @@ function expNameList(){
   return out;
 }
 function expAddSheet(only){
+  /* شاشة الإضافة بقت في نفس الصفحة (مش منبثقة) */
   S.expAdd = { step:1, name:'', icon:'', kind: only === 'fixed' ? 'fix' : 'var', id:'', only: only || '' };
-  const hadSheet = dropModalDom();
-  const wrap = document.createElement('div');
-  wrap.className = 'drawer-wrap'; wrap.id = 'modalWrap';
-  wrap.innerHTML = `
-    <div class="drawer-bg" data-act="closeModal"></div>
-    <div class="sheet expadd-sheet">
-      <div class="sheet-h"><span>${only === 'fixed' ? 'علم على مصروف ثابت' : only === 'var' ? 'مصروف متغير' : 'إضافة مصروف'}</span><button class="sheet-x" data-act="closeModal" aria-label="قفل">✕</button></div>
-      <div class="sheet-b" id="expAddBody"></div>
-    </div>`;
-  document.getElementById('app').appendChild(wrap);
-  if (!hadSheet) sheetHistoryPush();
-  renderExpAdd();
+  S.expAddOpen = true;
+  S.dayDate = null; S.dayDraft = null;
+  render();
+}
+function expAddPanelHTML(){
+  if (!S.expAddOpen) return '';
+  const st = S.expAdd || {};
+  const title = st.only === 'fixed' ? 'علم على مصروف ثابت' : st.only === 'var' ? 'مصروف متغير' : 'إضافة مصروف';
+  return `<div class="dayf expadd-inline">
+    <div class="dayf-h"><span>${title}</span><button class="dayf-x" type="button" data-act="expAddClose" aria-label="قفل">✕</button></div>
+    <div class="expadd-body" id="expAddBody"></div>
+  </div>`;
 }
 function renderExpAdd(){
   const b = document.getElementById('expAddBody');
@@ -2267,7 +2270,7 @@ function expAddNewNext(){
   const inp = document.getElementById('expAddName');
   const nm = inp ? String(inp.value || '').trim() : '';
   if (!nm) { toast('اكتب اسم البند'); if (inp) inp.focus(); return; }
-  const hid = document.querySelector('#modalWrap [data-mk="icon"]');
+  const hid = document.querySelector('#modalWrap [data-mk="icon"]') || document.querySelector('[data-mk="icon"]');
   const st = S.expAdd || (S.expAdd = {});
   st.name = nm; st.kind = st.kind || 'var'; st.id = '';
   st.icon = (hid && hid.value) ? hid.value : expIconKey(nm);
@@ -2284,7 +2287,10 @@ function expAddSave(){
   } else {
     DB.variable.push({ id:uid('v'), date: todayISO(), name: st.name, amount: amt, icon: st.icon || expIconKey(st.name), ord: nextVarOrd() });
   }
-  saveDB(); closeModal(); toast('تمت الإضافة ✓'); render();
+  saveDB();
+  S.expAddOpen = false; S.expAdd = null;
+  toast('تمت الإضافة ✓');
+  render();
 }
 function viewExpenses(){
   const q = new URLSearchParams(location.search);
@@ -4519,6 +4525,7 @@ document.addEventListener('click', e => {
     const iso = el.dataset.date || todayISO();
     if (S.dayDate === iso) { S.dayDate = null; S.dayDraft = null; render(); return; }
     S.dayDate = iso;
+    S.expAddOpen = false; S.expAdd = null;
     const rec = (DB.days || []).filter(x => x.date === iso)[0];
     S.dayDraft = rec ? { start: rec.start, end: rec.end, uber: rec.uber } : { start: lastEndKm(iso), end: '', uber: '' };
     render();
@@ -4687,6 +4694,7 @@ document.addEventListener('click', e => {
   if (act === 'goExpenses') return go('#/expenses');
   if (act === 'goResult') return go('#/result');
   if (act === 'addVar') return expAddSheet(el.dataset.only || '');
+  if (act === 'expAddClose') { S.expAddOpen = false; S.expAdd = null; render(); return; }
   if (act === 'expPick') return expAddPick(el.dataset.kind, el.dataset.n, el.dataset.id || '');
   if (act === 'expNew') { S.expAdd = { step:3, name:'', icon:'', kind:'var', id:'' }; return renderExpAdd(); }
   if (act === 'expPickMode') {
