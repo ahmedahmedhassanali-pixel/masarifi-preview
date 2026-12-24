@@ -1942,11 +1942,11 @@ function expensesG(){
         <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b><em class="exG-per">${periodLabel()}</em></div>
       </div>
       <div class="exG-split">
-        <div class="exG-side f" data-act="openExpSeg" data-seg="fixed" role="button" tabindex="0">
+        <div class="exG-side f">
           <i class="one-dot"></i><span>الثابتة</span><b class="num">${money(D.fx)}</b><em class="num">${tot ? Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
           <button class="exG-uadd" type="button" data-act="addVar" data-only="fixed" aria-label="علم على مصروف ثابت">+</button>
         </div>
-        <div class="exG-side v" data-act="openExpSeg" data-seg="var" role="button" tabindex="0">
+        <div class="exG-side v">
           <i class="one-dot"></i><span>المتغيرة</span><b class="num">${money(D.vr)}</b><em class="num">${tot ? 100 - Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
           <button class="exG-uadd" type="button" data-act="addVar" aria-label="أضف مصروف متغير" data-only="var">+</button>
         </div>
@@ -2135,7 +2135,7 @@ function expNameList(){
     const n = String(v.name || '').trim();
     if (!n || seen[n] || isFuelName(n)) return;
     seen[n] = 1;
-    out.push({ n, icon: v.icon || expIconKey(n), kind:'var' });
+    out.push({ n, icon: v.icon || expIconKey(n), kind:'var', id: v.id });
   });
   (DB.fixed || []).forEach(f => {
     const n = String(f.name || '').trim();
@@ -2199,6 +2199,7 @@ function renderExpAdd(){
   const only = st.only || '';
   const vars = list.filter(x => x.kind === 'var' && only !== 'fixed'), fixes = list.filter(x => x.kind === 'fix' && only !== 'var');
   const D = expData();
+  const editing = st.mode === 'edit';
   const tile = x => {
     let done = false, amt = 0, status = '';
     if (x.kind === 'fix' && x.id) {
@@ -2210,17 +2211,22 @@ function renderExpAdd(){
       const v = (DB.variable || []).filter(y => !y.purch && String(y.name || '').trim() === x.n)[0];
       amt = v ? D.vAmt(v) : 0;
     }
-    return `<button class="qa-t${done ? ' done' : ''}" data-act="expPick" data-kind="${x.kind}" data-n="${esc(x.n)}"${x.id ? ` data-id="${x.id}"` : ''}>
+    const act = editing ? (x.kind === 'fix' ? 'fixedSheet' : 'purchSheet') : 'expPick';
+    return `<button class="qa-t${done ? ' done' : ''}" data-act="${act}" data-kind="${x.kind}" data-n="${esc(x.n)}"${x.id ? ` data-id="${x.id}"` : ''}>
       <span class="qa-ic">${expIconSvg(x.icon, 20)}</span><span class="qa-n">${esc(x.n)}</span>
       <span class="qa-v"><b class="num">${amt ? money(amt) : '0'}</b><i>ج.م</i></span>
       ${status ? `<span class="qa-st ${done ? 'ok' : 'due'}">${status}</span>` : ''}
       ${done ? '<span class="qa-done">✓</span>' : ''}</button>`;
   };
   b.innerHTML = `
+    ${editing ? '<div class="qa-edit-h">دوس على البند اللي عايز تعدله</div>' : ''}
     ${vars.length ? `<div class="qa-h">المتغيرة</div><div class="qa-grid">${vars.map(tile).join('')}</div>` : ''}
     ${fixes.length ? `<div class="qa-h">الثابتة</div><div class="qa-grid">${fixes.map(tile).join('')}</div>` : ''}
     ${(!vars.length && !fixes.length) ? '<div class="empty">مفيش بنود محفوظة</div>' : ''}
-    <button class="btn soft" style="margin-top:14px" data-act="expNew">+ بند جديد</button>`;
+    ${editing
+      ? '<button class="btn ghost" style="margin-top:14px" data-act="expPickMode" data-m="add">خلاص</button>'
+      : `<button class="btn soft" style="margin-top:14px" data-act="expNew">+ بند جديد</button>
+         ${(vars.length || fixes.length) ? '<button class="btn ghost" style="margin-top:8px" data-act="expPickMode" data-m="edit">تعديل بند موجود</button>' : ''}`}`;
 }
 function expAddPick(kind, name, id){
   const st = S.expAdd || (S.expAdd = {});
@@ -2229,12 +2235,12 @@ function expAddPick(kind, name, id){
     if (f) {
       const mk = monthKeyNow();
       const wasPaid = fixedPaid(f, mk);
-      if (!wasPaid) setFixedPaid(f, mk, true);
-      /* بنفضل جوه المصاريف: الشيت والقايمة بيفضلوا مفتوحين والعلامة ✓ بتظهر على طول */
+      /* علامة ✓ بالتبديل: تدوس يتعلم مدفوع، وتدوس تاني تتمسح ويرجع «لسه» */
+      setFixedPaid(f, mk, !wasPaid);
       render();
       if (document.getElementById('expSheet')) refreshExp();
       renderExpAdd();
-      toast(esc(f.name) + (wasPaid ? ' مدفوع خلاص' : ' مدفوع ✓'));
+      toast(esc(f.name) + (wasPaid ? ' رجع لسه' : ' مدفوع ✓'));
       return;
     }
   }
@@ -4665,6 +4671,11 @@ document.addEventListener('click', e => {
   if (act === 'addVar') return expAddSheet(el.dataset.only || '');
   if (act === 'expPick') return expAddPick(el.dataset.kind, el.dataset.n, el.dataset.id || '');
   if (act === 'expNew') { S.expAdd = { step:3, name:'', icon:'', kind:'var', id:'' }; return renderExpAdd(); }
+  if (act === 'expPickMode') {
+    const st = S.expAdd || (S.expAdd = { step: 1 });
+    st.mode = el.dataset.m === 'edit' ? 'edit' : '';
+    return renderExpAdd();
+  }
   if (act === 'expKind') {
     const k = el.dataset.k === 'fix' ? 'fix' : 'var';
     const nm = document.getElementById('expAddName');
