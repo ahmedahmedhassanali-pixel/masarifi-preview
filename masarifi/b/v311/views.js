@@ -1530,7 +1530,7 @@ function expData(){
   const purchTotal = Math.round(purchRows.reduce((a, v) => a + vAmt(v), 0) * 100) / 100;
   return { per, ranged, fx, vr, varRows, purchRows, otherRows, vAmt, purchTotal };
 }
-function expVariant(){ try { return (new URLSearchParams(location.search).get('ex') || 'A').toUpperCase(); } catch(e){ return 'A'; } }
+function expVariant(){ try { return (new URLSearchParams(location.search).get('ex') || 'G').toUpperCase(); } catch(e){ return 'G'; } }
 function expensesHTML(){
   const ex = expVariant();
   try { document.body.classList.toggle('sp-one', ex === 'G' || ex === 'H' || ex === 'I'); } catch(e){}
