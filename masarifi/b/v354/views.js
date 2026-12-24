@@ -87,6 +87,7 @@ function sheetHistoryPop(){ dropBackArm(); }
 function closeAllSheets(){
   const all = document.querySelectorAll('#app .drawer-wrap:not(#drawer)');
   if (!all.length) return false;
+  expScrollSave();
   all.forEach(n => n.remove());
   if (typeof syncSheetLock === 'function') syncSheetLock();
   if (typeof syncBackGuard === 'function') syncBackGuard();
@@ -378,6 +379,7 @@ function render(){
   pinUndatedPayments();
   pinUndatedVariable();
   varOrderOnce();
+  fixKindOnce();
   /* الشهر الميلادي هو حدود الحساب: أول ما الشهر يتغيّر نبدأ شهر جديد من صفر تلقائي */
   try { if (ensureCurMonth()) setTimeout(() => toast('شهر جديد: ' + monthLabel(periodGet().from) + ' — الأرقام بدأت من صفر'), 700); } catch(e){}
   if (!location.hash) { try { history.replaceState(null, '', homeRoute()); } catch(e){} }
@@ -420,7 +422,7 @@ function render(){
   try { if (S.expWasOpen && S.seg && !document.getElementById('expSheet')) openExp(true); } catch(e){}
 
   if (S.expAddOpen) { try { renderExpAdd(); } catch(e){} }
-  window.scrollTo(0,0);
+  if (entering) window.scrollTo(0,0);
   syncBackGuard();
 }
 
@@ -671,6 +673,18 @@ function fixKind(f){
   if (PKG_NAME_RE.test(nm)) return 'pkg';
   return 'plain';
 }
+/* النوع بيتثبت مرة واحدة من الاسم — بعد كده تغيير الاسم مينقلش البند من مكانه */
+function fixKindOnce(){
+  /* كل بند مالوش نوع متسجل: نثبتله نوعه من اسمه مرة واحدة وبعدها الاسم ملوش دعوة */
+  let changed = false;
+  (DB.fixed || []).forEach(f => {
+    if (!f || f.kind) return;
+    f.kind = fixKind(f);
+    changed = true;
+  });
+  if (changed) { try { saveDB({ noSnap: true }); } catch(e){ try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch(e2){} } }
+  return changed;
+}
 function fixJamList(){ return (DB.fixed || []).filter(f => fixKind(f) === 'jam'); }
 function fixPkgList(){ return (DB.fixed || []).filter(f => fixKind(f) === 'pkg'); }
 function fixPlainList(){ return (DB.fixed || []).filter(f => fixKind(f) === 'plain'); }
@@ -900,14 +914,21 @@ function openExp(noPush){
       <div class="log-body" id="expBody">${expSheetBodyHTML()}</div>
     </div>`;
   document.getElementById('app').appendChild(wrap);
-  if (!noPush) sheetHistoryPush();
+  if (!noPush) { S.expScroll = 0; sheetHistoryPush(); }
 }
+/* مكان التنزيل في شاشة المصاريف بيفضل زي ما هو */
+function expScrollSave(){ const b = document.getElementById('expBody'); if (b) S.expScroll = b.scrollTop; }
+function expScrollRestore(){ const b = document.getElementById('expBody'); if (b && typeof S.expScroll === 'number') b.scrollTop = S.expScroll; }
 /* أي حفظ جوه شاشة الثابتة: الشاشة تفضل مفتوحة زي ما هي */
-function reopenExpSheet(){ if (S.seg && !document.getElementById('expSheet')) openExp(true); }
-function closeExp(){ const w = document.getElementById('expSheet'); if (!w) return; S.expWasOpen = false; w.remove(); sheetHistoryPop(); }
+function reopenExpSheet(){ if (S.seg && !document.getElementById('expSheet')) { openExp(true); expScrollRestore(); } }
+function closeExp(){ const w = document.getElementById('expSheet'); if (!w) return; S.expWasOpen = false; S.expScroll = 0; w.remove(); sheetHistoryPop(); }
 function refreshExp(){
   const b = document.getElementById('expBody');
-  if (b) b.innerHTML = expSheetBodyHTML();
+  if (!b) return;
+  /* من غير ما نرجّعه لأول الشاشة */
+  const y = b.scrollTop;
+  b.innerHTML = expSheetBodyHTML();
+  b.scrollTop = y;
 }
 
 /* ================= تقويم الفترة ================= */
@@ -4659,6 +4680,8 @@ document.addEventListener('click', e => {
       <div class="field"><label>النوع</label><div class="fxc-seg">${[['plain', 'عادي'], ['jam', 'جمعية'], ['pkg', 'باقة']].map(o => `<button type="button" class="${fixKind(f) === o[0] ? 'on' : ''}" data-act="fixKindSet" data-id="${esc(f.id)}" data-k="${o[0]}">${o[1]}</button>`).join('')}</div></div>
       ${iconPickHTML(f.icon || expIconKey(f.name))}`,
       v => { if (!v.name) { toast('اكتب اسم البند'); return false; }
+        /* النوع يتثبت قبل تغيير الاسم — عشان الباقة تفضل باقة والجمعية تفضل جمعية */
+        if (!f.kind) f.kind = fixKind(f);
         f.name = v.name; f.amount = Number(v.amount)||0; f.date = v.date || f.date; if (v.icon) f.icon = v.icon; saveDB(); toast('تم التعديل ✓'); render(); },
       'حفظ',
       () => { DB.fixed = DB.fixed.filter(x => x.id !== f.id); saveDB(); toast('تم الحذف'); render(); });
@@ -4850,7 +4873,7 @@ document.addEventListener('click', e => {
       <div class="grid2"><div class="field"><label>المبلغ</label><input class="input" type="text" inputmode="decimal" data-mk="amount"></div>
       <div class="field"><label>التاريخ</label>${dateFieldHTML('date', todayISO())}</div></div>`,
       v => { if (!v.name) { toast('اكتب اسم البند'); return false; }
-        DB.fixed.push({ id:uid('f'), name:v.name, amount:Number(v.amount)||0, paid:false, date:v.date || todayISO() });
+        DB.fixed.push({ id:uid('f'), name:v.name, amount:Number(v.amount)||0, paid:false, date:v.date || todayISO(), kind:fixKind({ name:v.name }) });
         saveDB(); toast('تمت الإضافة ✓'); render(); });
   if (act === 'togglePurch') { S.purchOpen = !S.purchOpen; return render(); }
   if (act === 'purchFolder') return purchFolder();
