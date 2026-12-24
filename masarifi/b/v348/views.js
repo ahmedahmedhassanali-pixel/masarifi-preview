@@ -1553,6 +1553,7 @@ function expData(){
   return { per, ranged, fx, vr, varRows, purchRows, otherRows, vAmt, purchTotal };
 }
 function homeRoute(){ try { const ex = expVariant(); return (ex === 'G' || ex === 'H' || ex === 'I') ? '#/expenses' : '#/result'; } catch(e){ return '#/result'; } }
+try{document.documentElement.dataset.font=(new URLSearchParams(location.search).get('nofont')==='1')?'old':'new';}catch(e){}
 try{document.documentElement.dataset.totc=(new URLSearchParams(location.search).get('totc')||'1');}catch(e){}
 function expVariant(){ try { return (new URLSearchParams(location.search).get('ex') || 'G').toUpperCase(); } catch(e){ return 'G'; } }
 function expensesHTML(){
