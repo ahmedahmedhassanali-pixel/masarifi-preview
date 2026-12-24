@@ -1918,8 +1918,28 @@ function expensesG(){
         ${fillLineHTML()}
       </div>
       ${uberLogHTML()}
+      ${maintHomeCard()}
     </div>
   </div>`;
+}
+/* كارت الصيانة والزيوت على الرئيسية — بيفتح صفحتهم */
+function maintHomeCard(){
+  let sub = 'مفيش صيانة مسجلة';
+  try{
+    const due = maintDue();
+    let best = null;
+    maintItems().forEach(it => {
+      const o = (due && due.out && due.out[it.k]) || {};
+      if (o.kmLeft == null) return;
+      const left = Number(o.kmLeft) || 0;
+      if (!best || left < best.left) best = { name: it.name || it.k, left: left };
+    });
+    if (best) sub = esc(best.name) + ' · ' + (best.left >= 0 ? 'متبقي ' + money(best.left) : 'متأخر ' + money(Math.abs(best.left))) + ' كم';
+  }catch(e){}
+  return `<a class="exG-maint" href="#/maint">
+      <span class="exG-mt"><b>الصيانة والزيوت</b><em>${sub}</em></span>
+      <svg class="one-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 9l-6 6 6 6"/></svg>
+    </a>`;
 }
 function uberLogHTML(){
   const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
