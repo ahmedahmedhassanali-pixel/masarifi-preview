@@ -2223,6 +2223,7 @@ body.sp-one #view{padding-bottom:0}
 .exI-top{padding:8px 6px 6px}
 /* ---------- G: رئيسية واحدة ---------- */
 .exG-hero{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:10px 0 6px}
+.exG-hero>.day-hero{width:100%;box-sizing:border-box;align-self:stretch}
 .exG-ring{display:block;line-height:0}
 .exG-wrap{position:relative;display:inline-block;line-height:0}
 .exG-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:none;line-height:1.2}
