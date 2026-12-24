@@ -378,11 +378,13 @@ function render(){
   varOrderOnce();
   /* الشهر الميلادي هو حدود الحساب: أول ما الشهر يتغيّر نبدأ شهر جديد من صفر تلقائي */
   try { if (ensureCurMonth()) setTimeout(() => toast('شهر جديد: ' + monthLabel(periodGet().from) + ' — الأرقام بدأت من صفر'), 700); } catch(e){}
-  if (!location.hash) { try { history.replaceState(null, '', '#/result'); } catch(e){} }
+  if (!location.hash) { try { history.replaceState(null, '', '#/expenses'); } catch(e){} }
   const h = location.hash || '#/result';
   const parts = h.replace(/^#\//,'').split('/');
   const route = parts[0] || 'result';
   document.getElementById('barTitle').textContent = TITLES[route] || 'مصاريفي';
+  /* الشكل الجديد صفحة واحدة: مفيش شريط تابات سفلي في أي صفحة */
+  try { const _ex = expVariant(); document.body.classList.toggle('sp-one', _ex === 'G' || _ex === 'H' || _ex === 'I'); } catch(e){}
   viewEl.classList.toggle('day-screen', route === 'today' || route === 'log');
   const tabRoute = route;
   document.querySelectorAll('.drawer-item[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === tabRoute));
