@@ -2650,3 +2650,24 @@ button.exG-days-h .one-chev{position:absolute;inset-inline-start:2px;top:50%;tra
 .exG-left .exG-tot span{font-size:11.5px;font-weight:800;color:#5F7A70}
 .exG-left .exG-tot b{margin-inline-start:auto;font-size:15px;color:#136F54}
 .exG-left .exG-tot b i{font-size:9px;color:#6B7F76}
+
+/* ============ v341: صف «إجمالي المصاريف» مطابق للبارات بالحرف ============ */
+.exG-left .exG-side.tot{background:#F3F8F6;border-color:#DCE7E1}
+.exG-left .exG-side.tot .one-dot{background:#12211C}
+.exG-left .exG-side.tot span{color:#12211C}
+.exG-left .exG-side.tot b{color:#12211C}
+.exG-left .exG-side.tot em{color:#5F7A70}
+.exG-uadd-sp{width:20px;height:20px;flex:0 0 auto}
+.exG-ring svg{width:124px;height:124px}
+.exG-left .exG-side em{min-width:34px;flex:0 0 34px;text-align:left}
+.exG-left .exG-side.tot span{font-size:11px;white-space:nowrap}
+.exG-left .exG-side span{white-space:nowrap}
+
+/* ============ v343: شيلنا + من بارات المصاريف · الدوس على البار يفتح قايمته ============ */
+.exG-side{cursor:pointer}
+.exG-side:active{transform:scale(.985)}
+.exG-side.tot{cursor:default}
+.exG-side.tot:active{transform:none}
+.exG-ring svg{width:134px;height:134px}
+.exG-left .exG-side em{min-width:32px;flex:0 0 32px;text-align:left;font-size:10px;color:#5F7A70}
+.exG-left .exG-side.tot em{font-size:10px}

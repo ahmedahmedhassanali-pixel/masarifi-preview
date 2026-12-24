@@ -1955,14 +1955,14 @@ function expensesG(){
           <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
         </div>
         <div class="exG-left">
-          <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b></div>
-          <div class="exG-side f">
-          <i class="one-dot"></i><span>الثابتة</span><b class="num">${money(D.fx)}</b><em class="num">${tot ? Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
-          <button class="exG-uadd" type="button" data-act="addVar" data-only="fixed" aria-label="علم على مصروف ثابت">+</button>
-        </div>
-        <div class="exG-side v">
-          <i class="one-dot"></i><span>المتغيرة</span><b class="num">${money(D.vr)}</b><em class="num">${tot ? 100 - Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
-          <button class="exG-uadd" type="button" data-act="addVar" aria-label="أضف مصروف متغير" data-only="var">+</button>
+          <div class="exG-side tot">
+            <i class="one-dot"></i><span>إجمالي المصاريف</span><b class="num">${money(tot)}</b><em class="num">100%</em>
+          </div>
+          <div class="exG-side f" data-act="openExpSeg" data-seg="fixed" role="button" tabindex="0">
+            <i class="one-dot"></i><span>الثابتة</span><b class="num">${money(D.fx)}</b><em class="num">${tot ? Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
+          </div>
+          <div class="exG-side v" data-act="openExpSeg" data-seg="var" role="button" tabindex="0">
+            <i class="one-dot"></i><span>المتغيرة</span><b class="num">${money(D.vr)}</b><em class="num">${tot ? 100 - Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
           </div>
         </div>
       </div>
@@ -2169,6 +2169,9 @@ function expAddSheet(only){
   S.expAdd = { step:1, name:'', icon:'', kind: only === 'fixed' ? 'fix' : 'var', id:'', only: only || '' };
   S.expAddOpen = true;
   S.dayDate = null; S.dayDraft = null;
+  /* لو قايمة المصاريف مفتوحة، بنقفلها عشان شاشة الإضافة تبان في الصفحة */
+  const sx = document.getElementById('expSheet');
+  if (sx) { sx.remove(); if (typeof syncSheetLock === 'function') syncSheetLock(); if (typeof syncBackGuard === 'function') syncBackGuard(); }
   render();
 }
 function expAddPanelHTML(){
