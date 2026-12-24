@@ -1919,6 +1919,10 @@ function expensesG(){
       </div>
       ${uberLogHTML()}
       ${maintHomeCard()}
+      <div class="exG-tools">
+        <button class="exG-tool" type="button" data-act="openMonths"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5.2" width="16.8" height="15.2" rx="2.6"/><path d="M3.6 10.2h16.8M8 3v3.4M16 3v3.4"/></svg><span>بداية الشهر</span></button>
+        <a class="exG-tool" href="#/backup"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6v11.2M8 11l4 4 4-4"/><path d="M4.4 17.4v1.6a1.4 1.4 0 0 0 1.4 1.4h12.4a1.4 1.4 0 0 0 1.4-1.4v-1.6"/></svg><span>نسخة احتياطية</span></a>
+      </div>
     </div>
   </div>`;
 }
