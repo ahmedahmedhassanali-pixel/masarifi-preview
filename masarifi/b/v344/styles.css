@@ -2671,3 +2671,24 @@ button.exG-days-h .one-chev{position:absolute;inset-inline-start:2px;top:50%;tra
 .exG-ring svg{width:134px;height:134px}
 .exG-left .exG-side em{min-width:32px;flex:0 0 32px;text-align:left;font-size:10px;color:#5F7A70}
 .exG-left .exG-side.tot em{font-size:10px}
+
+/* ============ v344: لون مختلف لبار «إجمالي المصاريف» ============ */
+.exG-left .exG-side.tot{background:#136F54;border-color:#136F54;box-shadow:0 3px 10px rgba(19,111,84,.20)}
+.exG-left .exG-side.tot span,.exG-left .exG-side.tot b{color:#FFFFFF}
+.exG-left .exG-side.tot em{color:#CFE7DC}
+.exG-left .exG-side.tot .one-dot{background:#8FD3B8}
+/* بدائل اللون: ?totc=2 فحمي · ?totc=3 رملي */
+html[data-totc="2"] .exG-left .exG-side.tot{background:#12211C;border-color:#12211C;box-shadow:0 3px 10px rgba(18,33,28,.18)}
+html[data-totc="2"] .exG-left .exG-side.tot em{color:#A9BDB5}
+html[data-totc="2"] .exG-left .exG-side.tot .one-dot{background:#8FD3B8}
+html[data-totc="3"] .exG-left .exG-side.tot{background:#F7EFE0;border-color:#E8D8BC;box-shadow:none}
+html[data-totc="3"] .exG-left .exG-side.tot span,html[data-totc="3"] .exG-left .exG-side.tot b{color:#7A5320}
+html[data-totc="3"] .exG-left .exG-side.tot em{color:#9A7C4E}
+html[data-totc="3"] .exG-left .exG-side.tot .one-dot{background:#C08A2E}
+/* v344b: صف الإجمالي ما يفيضش على الشاشات الضيقة — نفس المسافات بالظبط زي البارات */
+.exG-left .exG-side.tot span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.exG-left .exG-side.tot b{flex:0 0 auto}
+@media (max-width:379px){
+  .exG-left .exG-side{padding:7px 6px;gap:4px}
+  .exG-left .exG-side.tot span{font-size:10px}
+}
