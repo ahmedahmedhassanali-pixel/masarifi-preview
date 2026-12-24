@@ -1950,9 +1950,12 @@ function expensesG(){
   return `<div class="exG${(S.dayDate || S.expAddOpen) ? ' dayf-open' : ''}">
     <div class="exG-hero">
       <div class="exG-top">
-        <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
+        <div class="exG-ringcol">
+          <span class="exG-per">${periodLabel()}</span>
+          <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
+        </div>
         <div class="exG-left">
-          <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b><em class="exG-per">${periodLabel()}</em></div>
+          <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b></div>
           <div class="exG-side f">
           <i class="one-dot"></i><span>الثابتة</span><b class="num">${money(D.fx)}</b><em class="num">${tot ? Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
           <button class="exG-uadd" type="button" data-act="addVar" data-only="fixed" aria-label="علم على مصروف ثابت">+</button>
