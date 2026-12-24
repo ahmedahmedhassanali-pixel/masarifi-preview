@@ -1899,7 +1899,7 @@ function expensesG(){
   return `<div class="exG">
     <div class="exG-hero">
       <div class="exG-top">
-        <a class="exG-ring" href="#/today" aria-label="أوبر">${ringHero(D.fx, D.vr, profit, left)}</a>
+        <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
         <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b><em class="exG-per">${periodLabel()}</em></div>
       </div>
       <div class="exG-split">
