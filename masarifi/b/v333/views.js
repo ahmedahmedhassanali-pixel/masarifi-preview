@@ -649,10 +649,16 @@ function expSegSheetHTML(){
   const rows = seg === 'fixed' ? fix : vr;
   const total = seg === 'fixed' ? (Number(D.fx) || 0) : (Number(D.vr) || 0);
   const row = it => `<button class="exE-row" data-act="${it.act}" data-id="${esc(it.id || '')}">
-      ${it.bell ? remBell(it.bell) : ''}
       <span class="exE-ic">${it.icon}</span>
-      <span class="exE-n">${esc(it.name)}${it.sub ? `<em>${it.sub}</em>` : ''}</span>
-      <b class="num exE-v${it.amount ? '' : ' z'}">${money(it.amount)}</b>
+      <span class="exE-n">
+        <span class="exE-nm">${esc(it.name)}</span>
+        <span class="exE-meta">
+          <b class="num">${it.amount ? money(it.amount) : '\u2014'}</b><i class="exE-cur">ج.م</i>
+          ${it.status ? `<span class="exE-st ${it.status === 'مدفوع' ? 'ok' : 'due'}">${it.status}</span>` : ''}
+          ${(it.details || []).filter(Boolean).map(x => `<span class="exE-dt">${x}</span>`).join('')}
+        </span>
+      </span>
+      ${it.bell ? `<span class="exE-bell">${remBell(it.bell)}</span>` : ''}
     </button>`;
   return `<div class="exS">
     <div class="exS-tot"><span>${seg === 'fixed' ? 'إجمالي الثابتة' : 'إجمالي المتغيرة'}</span><b class="num">${money(total)} <i>ج.م</i></b></div>
@@ -1824,16 +1830,49 @@ function uberToday(){
 function expItemsSorted(){
   const D = expData();
   const tot = (Number(D.fx) || 0) + (Number(D.vr) || 0);
-  const mk = (act, id, kind, name, amount, icon, sub, bell) => ({ act, id, kind, name, amount, icon, sub, bell });
-  const fix = DB.fixed.map(f => mk('fixedSheet', f.id, 'fix', f.name, Number(f.amount) || 0,
-    expIconSvg(f.icon || expIconKey(f.name), 20), isJam(f) ? jamSub(f) : (fixedPaid(f, monthKeyNow()) ? 'مدفوع' : 'لسه'),
-    remKeyOf('fix', f.id))).sort((a, b) => b.amount - a.amount);
+  const mkNow = monthKeyNow();
+  const monName = AR_MONTHS[Math.max(0, Number(String(mkNow).slice(5, 7)) - 1)] || '';
+  const mk = (act, id, kind, name, amount, icon, sub, bell, status, details) =>
+    ({ act, id, kind, name, amount, icon, sub, bell, status: status || '', details: details || [] });
+  const fix = DB.fixed.map(f => {
+    const j = isJam(f);
+    const paid = fixedPaid(f, mkNow);
+    const rem = (DB.reminders || {})['f:' + f.id];
+    const det = [];
+    if (j) {
+      const nx = jamNextPay(f);
+      if (nx) det.push('أقرب قبض ' + jamMonthLabel(nx));
+      const lf = jamLeftText(jamOf(f).end);
+      if (lf) det.push(lf);
+    } else det.push(monName);
+    if (rem && rem.on && rem.date) det.push('تذكير ' + dmy(rem.date));
+    return mk('fixedSheet', f.id, 'fix', f.name, Number(f.amount) || 0,
+      expIconSvg(f.icon || expIconKey(f.name), 20),
+      j ? jamSub(f) : (paid ? 'مدفوع' : 'لسه'),
+      remKeyOf('fix', f.id),
+      j ? '' : (paid ? 'مدفوع' : 'لسه'),
+      det);
+  }).sort((a, b) => b.amount - a.amount);
   const vr = [];
-  if (D.purchRows.length) vr.push(mk('purchGroup', '', 'var', 'مشتريات', D.purchTotal, IC_CART,
-    D.purchRows.length > 1 ? D.purchRows.length + ' بنود' : '', ''));
-  D.otherRows.forEach(v => vr.push(mk('purchSheet', v.id, 'var', v.name, D.vAmt(v),
-    expIconSvg(v.icon || expIconKey(v.name, 'receipt'), 20), purchCount(v) > 1 ? purchCount(v) + ' مرات' : '',
-    remKeyOf('var', v.id))));
+  if (D.purchRows.length) {
+    const lastDate = D.purchRows.map(x => x.date).filter(Boolean).sort().pop();
+    const det = [];
+    if (D.purchRows.length > 1) det.push(D.purchRows.length + ' بنود');
+    if (lastDate) det.push('آخر مرة ' + dmy(lastDate));
+    vr.push(mk('purchGroup', '', 'var', 'مشتريات', D.purchTotal, IC_CART,
+      D.purchRows.length > 1 ? D.purchRows.length + ' بنود' : '', '', '', det));
+  }
+  D.otherRows.forEach(v => {
+    const cnt = purchCount(v);
+    const rem = (DB.reminders || {})['v:' + v.id];
+    const det = [];
+    if (cnt > 1) det.push(cnt + ' مرات');
+    if (v.date) det.push(dmy(v.date));
+    if (rem && rem.on && rem.date) det.push('تذكير ' + dmy(rem.date));
+    vr.push(mk('purchSheet', v.id, 'var', v.name, D.vAmt(v),
+      expIconSvg(v.icon || expIconKey(v.name, 'receipt'), 20),
+      cnt > 1 ? cnt + ' مرات' : '', remKeyOf('var', v.id), '', det));
+  });
   vr.sort((a, b) => b.amount - a.amount);
   return { D, tot, fix, vr };
 }
@@ -1896,7 +1935,7 @@ function expensesG(){
   const r = reportRange(per.from, per.to);
   const profit = Number(r.t.profit) || 0;
   const left = profit - tot;
-  return `<div class="exG">
+  return `<div class="exG${S.dayDate ? ' dayf-open' : ''}">
     <div class="exG-hero">
       <div class="exG-top">
         <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
@@ -1913,69 +1952,110 @@ function expensesG(){
         </div>
       </div>
       ${dayHeroHTML()}
+      ${dayFormHTML()}
       ${uberLogHTML()}
     </div>
   </div>`;
 }
 /* كارت أوبر القديم بكل تفاصيله — نفس شاشة أوبر في v307 */
 function dayHeroHTML(){
-  const iso = todayISO();
+  const today = todayISO();
+  const iso = S.heroDate || today;
+  const other = iso !== today;
   const rec = (DB.days || []).filter(x => x.date === iso)[0];
-  const draft = rec ? { id: rec.id, date: rec.date, start: rec.start, end: rec.end, uber: rec.uber, gasPaid: numv(rec.gasPaid) || 0 } : blankDay();
+  const draft = rec ? { id: rec.id, date: rec.date, start: rec.start, end: rec.end, uber: rec.uber, gasPaid: numv(rec.gasPaid) || 0 }
+    : (iso === today ? blankDay() : { date: iso, start: '', end: '', uber: '', gasPaid: 0 });
   S.draft = draft;
   const c2 = calcDay(draft);
-  return `<div class="big-card day-hero">
+  return `<div class="big-card day-hero${other ? ' other' : ''}">
+      ${other ? `<div class="hero-daybar"><span>بتعرض يوم <b class="num">${dmy(iso)}</b> · ${dayName(iso)}</span><button class="hero-back" type="button" data-act="heroToday">النهاردة</button></div>` : ''}
       <div class="hero-top">
         <div class="hero-profit">
-          <div class="k">صافي ربح اليوم <button class="exG-uadd hero-add" type="button" data-act="editDay" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
-          <div class="v"><span class="num">${money(c2.profit)}</span> <span class="egp">ج.م</span></div>
+          <div class="k">صافي ربح اليوم <button class="exG-uadd hero-add" type="button" data-act="dayForm" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
+          <div class="v"><span class="num" id="hProfit">${money(c2.profit)}</span> <span class="egp">ج.م</span></div>
         </div>
-        ${fuelRangeHTML()}
+        ${fuelRangeHTML().replace('<div class="fill-strip', '<div id="hFill" class="fill-strip')}
       </div>
       <div class="hero-grid">
-        <div class="hc"><span>الكيلومترات</span><b class="num">${money(c2.km)}</b></div>
-        <div class="hc"><span>إجمالي أوبر</span><b class="num">${money(draft.uber || 0)}</b></div>
-        <div class="hc"><span>صيانة وزيوت</span><b class="num">${money(c2.maintTotal)}</b></div>
+        <div class="hc"><span>الكيلومترات</span><b class="num" id="hKm">${money(c2.km)}</b></div>
+        <div class="hc"><span>إجمالي أوبر</span><b class="num" id="hUber">${money(draft.uber || 0)}</b></div>
+        <div class="hc"><span>صيانة وزيوت</span><b class="num" id="hMaint">${money(c2.maintTotal)}</b></div>
       </div>
       ${gasFiguresHTML(iso)}
     </div>`;
+}
+/* تسجيل اليوم تحت كارت أوبر في نفس الصفحة — النتيجة بتتحدّث وهو بيكتب */
+function dayFormHTML(){
+  if (!S.dayDate) return '';
+  const rec = (DB.days || []).filter(x => x.date === S.dayDate)[0];
+  const d = S.dayDraft || (rec ? { start: rec.start, end: rec.end, uber: rec.uber } : { start: lastEndKm(S.dayDate), end: '', uber: '' });
+  const c = calcDay({ date: S.dayDate, start: d.start, end: d.end, uber: d.uber });
+  const paid = gasPaidOn(S.dayDate);
+  const left = Math.round(((Number(c.fuel) || 0) - paid) * 100) / 100;
+  return `<div class="dayf">
+    <div class="dayf-h">
+      <span>${rec ? 'تعديل يوم ' : 'سجّل يوم '}<b class="num">${dmy(S.dayDate)}</b></span>
+      <button class="dayf-x" type="button" data-act="dayFormClose" aria-label="قفل">✕</button>
+    </div>
+    <div class="dayf-g">
+      <label class="dayf-f"><span>بداية اليوم (كم)</span><input class="input" type="text" inputmode="numeric" id="dfStart" value="${fmtOdo(d.start)}" placeholder="0"></label>
+      <label class="dayf-f"><span>نهاية اليوم (كم)</span><input class="input" type="text" inputmode="numeric" id="dfEnd" value="${fmtOdo(d.end)}" placeholder="0"></label>
+    </div>
+    <label class="dayf-f"><span>إجمالي أوبر</span><input class="input" type="text" inputmode="decimal" id="dfUber" value="${d.uber}" placeholder="0"></label>
+    <div class="dayf-res">
+      <div class="dfr"><span>صافي الربح</span><b class="num${c.profit < 0 ? ' neg' : ''}" id="dfProfit">${money(c.profit)}</b></div>
+      <div class="dfr"><span>الكيلومترات</span><b class="num" id="dfKm">${money(c.km)}</b></div>
+      <div class="dfr"><span>تكلفة الغاز</span><b class="num" id="dfFuel">${money(c.fuel)}</b></div>
+      <div class="dfr"><span>الباقي</span><b class="num${left < 0 ? ' neg' : ''}" id="dfLeft">${money(left)}</b></div>
+    </div>
+    <div class="dayf-b">
+      <button class="btn" type="button" data-act="dayFormSave">حفظ</button>
+      <button class="btn ghost" type="button" data-act="dayFormClose">إلغاء</button>
+    </div>
+  </div>`;
+}
+function dayFormLive(){
+  if (!S.dayDate) return;
+  const gv = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+  const d = { start: gv('dfStart'), end: gv('dfEnd'), uber: gv('dfUber') };
+  S.dayDraft = d;
+  const c = calcDay({ date: S.dayDate, start: d.start, end: d.end, uber: d.uber });
+  const paid = gasPaidOn(S.dayDate);
+  const left = Math.round(((Number(c.fuel) || 0) - paid) * 100) / 100;
+  const put = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  put('dfProfit', money(c.profit)); put('dfKm', money(c.km)); put('dfFuel', money(c.fuel)); put('dfLeft', money(left));
+  const pl = document.getElementById('dfProfit'); if (pl) pl.classList.toggle('neg', c.profit < 0);
+  const ll = document.getElementById('dfLeft'); if (ll) ll.classList.toggle('neg', left < 0);
+  /* الكارت فوق بيعرض نفس اليوم — يتحدّث معاه */
+  if (S.dayDate === (S.heroDate || todayISO())) {
+    S.draft = { date: S.dayDate, start: d.start, end: d.end, uber: d.uber, gasPaid: paid };
+    put('hProfit', money(c.profit)); put('hKm', money(c.km)); put('hUber', money(d.uber || 0)); put('hMaint', money(c.maintTotal));
+    const hf = document.getElementById('hFill');
+    if (hf) hf.outerHTML = fuelRangeHTML().replace('<div class="fill-strip', '<div id="hFill" class="fill-strip');
+    const gc = document.getElementById('gFigCost'); if (gc) gc.textContent = money(c.fuel);
+    const gl = document.getElementById('gFigLeft'); if (gl) { gl.textContent = money(left); gl.classList.toggle('neg', left < 0); }
+  }
 }
 const LOG_EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
 /* سجل أوبر: أيامه على الرئيسية نفسها — العين بتفتح اليوم في مكانه من غير أي صفحة تانية */
 function uberLogHTML(){
   const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
-  const rows = days.length ? days.map(d => {
+  const shown = S.heroDate || todayISO();
+  const rows = !S.logOpen ? '' : (days.length ? days.map(d => {
     const c = calcDay(d);
-    const open = S.logDay === d.date;
-    const paid = gasPaidOn(d.date);
-    const left = Math.round(((Number(c.fuel) || 0) - paid) * 100) / 100;
-    const fills = (DB.fuel || []).filter(f => (f.date || '') === d.date);
-    const g1 = fills.filter(f => fuelKindOf(f) === 'gas1').reduce((a,f) => a + (numv(f.amount) || 0), 0);
-    const g2 = fills.filter(f => fuelKindOf(f) === 'gas2').reduce((a,f) => a + (numv(f.amount) || 0), 0);
-    const odo = fills.map(f => numv(f.odo)).filter(Boolean);
-    return `<div class="lgd${open ? ' open' : ''}">
-      <button class="exG-lrow" type="button" data-act="logDay" data-date="${d.date}">
+    const on = d.date === shown;
+    return `<button class="exG-lrow${on ? ' on' : ''}" type="button" data-act="heroDay" data-date="${d.date}">
         <span class="exG-ld"><b>${dmy(d.date)}</b><em>${dayName(d.date)}</em></span>
         <span class="exG-lp ${c.profit >= 0 ? 'pos' : 'neg'}"><i>صافي الربح</i><b class="num">${money(c.profit)}</b></span>
-        <span class="exG-leye${open ? ' on' : ''}">${LOG_EYE}</span>
+        <span class="exG-leye${on ? ' on' : ''}">${LOG_EYE}</span>
+      </button>`;
+  }).join('') : '<div class="empty">مفيش أيام</div>');
+  return `<div class="exG-days${S.logOpen ? ' open' : ''}">
+      <button class="exG-days-h" type="button" data-act="logToggle" aria-expanded="${S.logOpen ? 'true' : 'false'}">
+        <span>سجل أوبر</span>
+        <svg class="one-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </button>
-      ${open ? `<div class="lgd-p">
-        <div class="lgd-r"><span>الكيلومترات</span><b class="num">${money(c.km)} <i>كم</i></b></div>
-        <div class="lgd-r"><span>إجمالي أوبر</span><b class="num">${money(d.uber || 0)} <i>ج.م</i></b></div>
-        <div class="lgd-r"><span>صيانة وزيوت</span><b class="num">${money(c.maintTotal)} <i>ج.م</i></b></div>
-        <div class="lgd-r"><span>تكلفة الغاز</span><b class="num">${money(c.fuel)} <i>ج.م</i></b></div>
-        <div class="lgd-r"><span>المدفوع</span><b class="num">${money(paid)} <i>ج.م</i></b></div>
-        <div class="lgd-r"><span>الباقي</span><b class="num${left < 0 ? ' neg' : ''}">${money(left)} <i>ج.م</i></b></div>
-        ${g1 ? `<div class="lgd-r"><span>تفويلة ١</span><b class="num">${money(g1)} <i>ج.م</i></b></div>` : ''}
-        ${g2 ? `<div class="lgd-r"><span>تفويلة ٢</span><b class="num">${money(g2)} <i>ج.م</i></b></div>` : ''}
-        ${odo.length ? `<div class="lgd-r"><span>عداد التفويلة</span><b class="num">${money(odo[odo.length - 1])} <i>كم</i></b></div>` : ''}
-        <button class="btn ghost lgd-edit" type="button" data-act="editDay" data-date="${d.date}">تعديل اليوم</button>
-      </div>` : ''}
-    </div>`;
-  }).join('') : '<div class="empty">مفيش أيام</div>';
-  return `<div class="exG-days">
-      <div class="exG-days-h"><span>سجل أوبر</span></div>
-      <div class="exG-days-list">${rows}</div>
+      ${S.logOpen ? `<div class="exG-days-list">${rows}</div>` : ''}
     </div>`;
 }
 function jamCountText(){
@@ -2118,14 +2198,23 @@ function renderExpAdd(){
   const list = expNameList();
   const only = st.only || '';
   const vars = list.filter(x => x.kind === 'var' && only !== 'fixed'), fixes = list.filter(x => x.kind === 'fix' && only !== 'var');
+  const D = expData();
   const tile = x => {
-    let done = false;
+    let done = false, amt = 0, status = '';
     if (x.kind === 'fix' && x.id) {
       const f = (DB.fixed || []).filter(y => y.id === x.id)[0];
       done = !!(f && fixedPaid(f, monthKeyNow()));
+      amt = f ? (Number(f.amount) || 0) : 0;
+      status = done ? 'مدفوع' : 'لسه';
+    } else {
+      const v = (DB.variable || []).filter(y => !y.purch && String(y.name || '').trim() === x.n)[0];
+      amt = v ? D.vAmt(v) : 0;
     }
     return `<button class="qa-t${done ? ' done' : ''}" data-act="expPick" data-kind="${x.kind}" data-n="${esc(x.n)}"${x.id ? ` data-id="${x.id}"` : ''}>
-      <span class="qa-ic">${expIconSvg(x.icon, 20)}</span><span class="qa-n">${esc(x.n)}</span>${done ? '<span class="qa-done">✓</span>' : ''}</button>`;
+      <span class="qa-ic">${expIconSvg(x.icon, 20)}</span><span class="qa-n">${esc(x.n)}</span>
+      <span class="qa-v"><b class="num">${amt ? money(amt) : '0'}</b><i>ج.م</i></span>
+      ${status ? `<span class="qa-st ${done ? 'ok' : 'due'}">${status}</span>` : ''}
+      ${done ? '<span class="qa-done">✓</span>' : ''}</button>`;
   };
   b.innerHTML = `
     ${vars.length ? `<div class="qa-h">المتغيرة</div><div class="qa-grid">${vars.map(tile).join('')}</div>` : ''}
@@ -4100,6 +4189,7 @@ document.addEventListener('input', e => {
 document.addEventListener('input', function(e){
   const t0 = e.target;
   if (!t0 || !t0.closest) return;
+  if (t0.id === 'dfStart' || t0.id === 'dfEnd' || t0.id === 'dfUber') { dayFormLive(); return; }
   if (t0.closest('#modalWrap') && document.getElementById('fuelPreview')) paintFuelPreview();
   /* المبلغ اللي بيكتبه في «مبلغ جديد» بيتحسب في الإجمالي فورًا — مش بعد ما يحفظ */
   if (t0.dataset && t0.dataset.mk === 'amount' && t0.closest('#modalWrap')) {
@@ -4401,14 +4491,58 @@ document.addEventListener('click', e => {
   if (act === 'editDay') {
     return daySheet(el.dataset.date);
   }
-  if (act === 'logDay') {
-    const iso = el.dataset.date;
-    S.logDay = (S.logDay === iso) ? null : iso;
-    const box = document.querySelector('.exG-days-list');
-    const sc = box ? box.scrollTop : 0;
+  if (act === 'dayForm') {
+    const iso = el.dataset.date || todayISO();
+    if (S.dayDate === iso) { S.dayDate = null; S.dayDraft = null; render(); return; }
+    S.dayDate = iso;
+    const rec = (DB.days || []).filter(x => x.date === iso)[0];
+    S.dayDraft = rec ? { start: rec.start, end: rec.end, uber: rec.uber } : { start: lastEndKm(iso), end: '', uber: '' };
     render();
-    const box2 = document.querySelector('.exG-days-list');
-    if (box2) box2.scrollTop = sc;
+    setTimeout(() => { const e = document.getElementById('dfStart'); if (e) { try { e.focus(); e.select(); } catch (x) {} } }, 60);
+    return;
+  }
+  if (act === 'dayFormClose') {
+    S.dayDate = null; S.dayDraft = null; render(); return;
+  }
+  if (act === 'dayFormSave') {
+    const iso = S.dayDate;
+    if (!iso) return;
+    const gv = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+    const st = numv(gv('dfStart')), en = numv(gv('dfEnd'));
+    if (!st || !en || !(en > st)) { toast('كمّل بداية ونهاية اليوم'); return; }
+    const uber = numv(gv('dfUber')) || 0;
+    const rec = (DB.days || []).filter(x => x.date === iso)[0];
+    if (rec) {
+      /* الغاز والبنزين من شيت التفويلة بس — بنسيب اللي متسجل زي ما هو */
+      DB.days[DB.days.findIndex(x => x.date === iso)] = Object.assign({}, rec, { start: st, end: en, uber: uber });
+      toast('اتحفظ ✓');
+    } else {
+      DB.days.push({ id: uid('d'), date: iso, start: st, end: en, uber: uber, gasPaid: 0 });
+      DB.days.sort((a,b) => a.date < b.date ? -1 : 1);
+      toast('اتسجل يوم ' + dmy(iso) + ' ✓');
+    }
+    saveDB();
+    S.dayDate = null; S.dayDraft = null;
+    render();
+    return;
+  }
+  if (act === 'logToggle') {
+    S.logOpen = !S.logOpen;
+    if (!S.logOpen) S.logDay = null;
+    render();
+    return;
+  }
+  if (act === 'heroDay') {
+    const iso = el.dataset.date || todayISO();
+    S.heroDate = (iso === todayISO()) ? null : iso;
+    S.dayDate = null; S.dayDraft = null;
+    render();
+    return;
+  }
+  if (act === 'heroToday') {
+    S.heroDate = null;
+    S.dayDate = null; S.dayDraft = null;
+    render();
     return;
   }
   if (act === 'viewDay') {
