@@ -1941,20 +1941,10 @@ function dayHeroHTML(){
     </div>`;
 }
 const LOG_EYE = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
-/* سجل أوبر: بار في الرئيسية بيفتح شيت فوق نفس الصفحة — والعين بتعرض اليوم جوّه السجل */
+/* سجل أوبر: أيامه على الرئيسية نفسها — العين بتفتح اليوم في مكانه من غير أي صفحة تانية */
 function uberLogHTML(){
   const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
-  const t = dayTotals(days);
-  return `<button class="exG-log exG-lsum" type="button" data-act="openUberLog">
-      <span class="exG-lt">سجل أوبر<em>${days.length ? days.length + (days.length === 1 ? ' يوم' : ' أيام') : 'مفيش أيام'}</em></span>
-      <b class="num exG-lv"><i>صافي السجل</i>${money(t.profit)} <i>ج.م</i></b>
-      <svg class="one-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-    </button>`;
-}
-function uberLogSheet(){
-  const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
-  const t = dayTotals(days);
-  const body = days.length ? days.map(d => {
+  const rows = days.length ? days.map(d => {
     const c = calcDay(d);
     const open = S.logDay === d.date;
     const paid = gasPaidOn(d.date);
@@ -1983,9 +1973,10 @@ function uberLogSheet(){
       </div>` : ''}
     </div>`;
   }).join('') : '<div class="empty">مفيش أيام</div>';
-  return modal('سجل أوبر', `
-    <div class="lgd-top"><span>صافي السجل</span><b class="num">${money(t.profit)} <i>ج.م</i></b></div>
-    <div class="lgd-list">${body}</div>`, false);
+  return `<div class="exG-days">
+      <div class="exG-days-h"><span>سجل أوبر</span></div>
+      <div class="exG-days-list">${rows}</div>
+    </div>`;
 }
 function jamCountText(){
   const n = (DB.fixed || []).filter(isJam).length;
@@ -4410,14 +4401,15 @@ document.addEventListener('click', e => {
   if (act === 'editDay') {
     return daySheet(el.dataset.date);
   }
-  if (act === 'openUberLog') {
-    S.logDay = null;
-    return uberLogSheet();
-  }
   if (act === 'logDay') {
     const iso = el.dataset.date;
     S.logDay = (S.logDay === iso) ? null : iso;
-    return uberLogSheet();
+    const box = document.querySelector('.exG-days-list');
+    const sc = box ? box.scrollTop : 0;
+    render();
+    const box2 = document.querySelector('.exG-days-list');
+    if (box2) box2.scrollTop = sc;
+    return;
   }
   if (act === 'viewDay') {
     const iso = el.dataset.date;
