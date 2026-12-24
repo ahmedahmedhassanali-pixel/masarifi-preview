@@ -2420,3 +2420,6 @@ a.exG-side{color:inherit;text-decoration:none}
 .mbar .pick-field{border:0;background:none;padding:0;height:30px;width:100%;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:800}
 .mbar .pick-list{position:absolute;z-index:5;background:#fff;border:1px solid #E1EBE6;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);margin-top:6px;max-height:220px;overflow:auto;width:calc(100% - 0px)}
 .mbar.pick{position:relative;flex-wrap:wrap}
+/* زرار + الصغير جوه كارت أوبر القديم */
+.hero-profit .k{display:flex;align-items:center;gap:6px}
+.hero-add{width:22px;height:22px;font-size:15px;padding:0 0 1px}

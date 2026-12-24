@@ -1914,19 +1914,33 @@ function expensesG(){
           <button class="exG-uadd" type="button" data-act="addVar" aria-label="أضف مصروف متغير" data-only="var">+</button>
         </div>
       </div>
-      <div class="exG-uber">
-        <div class="exG-uh"><span class="exG-uht"><span>أوبر · النهاردة</span><button class="exG-uadd" type="button" data-act="editDay" data-date="${todayISO()}" aria-label="سجّل يوم أوبر">+</button></span><span class="exG-uhp"><i>صافي الربح</i><b class="num">${money(u.profit)} <em>ج.م</em></b></span></div>
-        <div class="exG-figs">
-          <div><span>الكيلومترات</span><b class="num">${money(u.km)} <em>كم</em></b></div>
-          <div><span>إجمالي أوبر</span><b class="num">${money(u.uber)}</b></div>
-          <div><span>صيانة وزيوت</span><b class="num">${money(u.c.maintTotal)}</b></div>
-        </div>
-        ${gasFiguresHTML(todayISO())}
-        ${fillLineHTML()}
-      </div>
+      ${dayHeroHTML()}
       ${uberLogHTML()}
     </div>
   </div>`;
+}
+/* كارت أوبر القديم بكل تفاصيله — نفس شاشة أوبر في v307 */
+function dayHeroHTML(){
+  const iso = todayISO();
+  const rec = (DB.days || []).filter(x => x.date === iso)[0];
+  const draft = rec ? { id: rec.id, date: rec.date, start: rec.start, end: rec.end, uber: rec.uber, gasPaid: numv(rec.gasPaid) || 0 } : blankDay();
+  S.draft = draft;
+  const c2 = calcDay(draft);
+  return `<div class="big-card day-hero">
+      <div class="hero-top">
+        <div class="hero-profit">
+          <div class="k">صافي ربح اليوم <button class="exG-uadd hero-add" type="button" data-act="editDay" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
+          <div class="v"><span class="num">${money(c2.profit)}</span> <span class="egp">ج.م</span></div>
+        </div>
+        ${fuelRangeHTML()}
+      </div>
+      <div class="hero-grid">
+        <div class="hc"><span>الكيلومترات</span><b class="num">${money(c2.km)}</b></div>
+        <div class="hc"><span>إجمالي أوبر</span><b class="num">${money(draft.uber || 0)}</b></div>
+        <div class="hc"><span>صيانة وزيوت</span><b class="num">${money(c2.maintTotal)}</b></div>
+      </div>
+      ${gasFiguresHTML(iso)}
+    </div>`;
 }
 function uberLogHTML(){
   const days = (DB.days || []).filter(d => d && d.date).slice().sort((a,b)=> a.date < b.date ? 1 : -1);
