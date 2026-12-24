@@ -4535,7 +4535,11 @@ document.addEventListener('click', e => {
     const rec = (DB.days || []).filter(x => x.date === iso)[0];
     S.dayDraft = rec ? { start: rec.start, end: rec.end, uber: rec.uber } : { start: lastEndKm(iso), end: '', uber: '' };
     render();
-    setTimeout(() => { const e = document.getElementById('dfStart'); if (e) { try { e.focus(); e.select(); } catch (x) {} } }, 60);
+    /* v347: النموذج يفتح على «نهاية اليوم» — البداية بتيجي متعبّية من آخر يوم */
+    setTimeout(() => {
+      const e = document.getElementById('dfEnd');
+      if (e) { try { e.focus(); e.select(); e.scrollIntoView({ block: 'center' }); } catch (x) {} }
+    }, 60);
     return;
   }
   if (act === 'dayFormClose') {
