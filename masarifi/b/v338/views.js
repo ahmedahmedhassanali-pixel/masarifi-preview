@@ -1951,16 +1951,16 @@ function expensesG(){
     <div class="exG-hero">
       <div class="exG-top">
         <div class="exG-ring" role="img" aria-label="صافي ربح الفترة والمتبقي">${ringHero(D.fx, D.vr, profit, left)}</div>
-        <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b><em class="exG-per">${periodLabel()}</em></div>
-      </div>
-      <div class="exG-split">
-        <div class="exG-side f">
+        <div class="exG-left">
+          <div class="exG-tot"><span>إجمالي المصاريف</span><b class="num">${money(tot)} <i>ج.م</i></b><em class="exG-per">${periodLabel()}</em></div>
+          <div class="exG-side f">
           <i class="one-dot"></i><span>الثابتة</span><b class="num">${money(D.fx)}</b><em class="num">${tot ? Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
           <button class="exG-uadd" type="button" data-act="addVar" data-only="fixed" aria-label="علم على مصروف ثابت">+</button>
         </div>
         <div class="exG-side v">
           <i class="one-dot"></i><span>المتغيرة</span><b class="num">${money(D.vr)}</b><em class="num">${tot ? 100 - Math.round((Number(D.fx) || 0) / tot * 100) : 0}%</em>
           <button class="exG-uadd" type="button" data-act="addVar" aria-label="أضف مصروف متغير" data-only="var">+</button>
+          </div>
         </div>
       </div>
       ${dayHeroHTML()}
@@ -1981,10 +1981,9 @@ function dayHeroHTML(){
   S.draft = draft;
   const c2 = calcDay(draft);
   return `<div class="big-card day-hero${other ? ' other' : ''}">
-      ${other ? `<div class="hero-daybar"><span>بتعرض يوم <b class="num">${dmy(iso)}</b> · ${dayName(iso)}</span></div>` : ''}
       <div class="hero-top">
         <div class="hero-profit">
-          <div class="k">صافي ربح اليوم <button class="exG-uadd hero-add" type="button" data-act="dayForm" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
+          <div class="k">صافي ربح ${other ? `<b class="num">${iso.slice(8)}/${iso.slice(5, 7)}</b>` : 'اليوم'} <button class="exG-uadd hero-add" type="button" data-act="dayForm" data-date="${iso}" aria-label="سجّل يوم أوبر">+</button></div>
           <div class="v"><span class="num" id="hProfit">${money(c2.profit)}</span> <span class="egp">ج.م</span></div>
         </div>
         ${fillStripHTML(iso)}

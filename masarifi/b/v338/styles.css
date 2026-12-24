@@ -2623,3 +2623,19 @@ button.exG-days-h .one-chev{position:absolute;inset-inline-start:2px;top:50%;tra
 .expadd-body .btn{padding:10px 12px;font-size:14px}
 .expadd-body .qa-sel{display:flex;align-items:center;gap:8px;background:#F2F8F4;border:1px solid #DCE7E1;border-radius:11px;padding:7px 10px;font-size:13px;font-weight:800;color:#0F5A45}
 .hero-daybar{justify-content:flex-start}
+
+/* ============ v338: الثابتة والمتغيرة فوق بعض على شمال الدايرة + عنوان الكارت يقول اليوم ============ */
+.exG-top{display:flex;align-items:center;gap:10px;width:100%}
+.exG-ring svg{width:138px;height:138px}
+.exG-left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:7px}
+.exG-left .exG-tot{padding:0 0 2px;align-items:flex-start;gap:0}
+.exG-left .exG-tot b{font-size:22px}
+.exG-left .exG-tot b i{font-size:9.5px}
+.exG-left .exG-per{font-size:9.5px}
+.exG-left .exG-side{width:100%;padding:7px 10px;gap:5px}
+.exG-left .exG-side span{font-size:11.5px}
+.exG-left .exG-side b{font-size:13.5px}
+.exG-left .exG-side em{font-size:9.5px}
+.exG-left .exG-side .exG-uadd{width:20px;height:20px;font-size:14px}
+.exG-left .exG-cl{font-size:8px}
+.exG-hero>.day-hero .hero-profit .k b{color:#136F54}
