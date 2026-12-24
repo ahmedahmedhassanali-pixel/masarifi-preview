@@ -106,6 +106,8 @@ function closeModal(fromBack, restore){
   }
   closeAllSheets();
   if (!fromBack) dropBackArm();
+  /* شاشة الثابتة اللي تحتها بترجع تفتح لوحدها بعد قفل شيت البند */
+  if (!fromBack && S.expWasOpen && S.seg) setTimeout(() => { try { reopenExpSheet(); } catch(e){} }, 40);
 }
 /* استبدال شاشة بشاشة: بنشيل القديمة من غير history.back() عشان الـpopstate ميقفلش الجديدة */
 function dropModalDom(){
@@ -414,6 +416,9 @@ function render(){
   }
   (map[route] || viewToday)();
   refreshExp();
+  /* شاشة المصاريف المفتوحة تفضل مفتوحة حتى لو حصل render جوه شيت جواها */
+  try { if (S.expWasOpen && S.seg && !document.getElementById('expSheet')) openExp(true); } catch(e){}
+
   if (S.expAddOpen) { try { renderExpAdd(); } catch(e){} }
   window.scrollTo(0,0);
   syncBackGuard();
@@ -654,11 +659,189 @@ function watchSheets(){
 }
 if (document.body) watchSheets(); else window.addEventListener('DOMContentLoaded', watchSheets);
 function refreshLog(){ const b = document.getElementById('logBody'); if (b) b.innerHTML = logRowsHTML(); }
+
+/* ================= v349: الثابتة — كارت الجمعية وكارت الباقة بالسلكتور ================= */
+/* الباقة بتتعرف من الاسم (باقة / نت / انترنت / واي فاي / داتا)، وأي بند ممكن يتحدد نوعه من شيت التعديل */
+const PKG_NAME_RE = /باق[ةه]|انترنت|إنترنت|واي\s?فاي|واى\s?فاي|داتا|^ال?نت$/;
+function fixKind(f){
+  const k = f && f.kind;
+  if (k === 'jam' || k === 'pkg' || k === 'plain') return k;
+  const nm = String((f && f.name) || '').trim();
+  if (nm.indexOf('جمعية') >= 0 || nm.indexOf('جمعيه') >= 0) return 'jam';
+  if (PKG_NAME_RE.test(nm)) return 'pkg';
+  return 'plain';
+}
+function fixJamList(){ return (DB.fixed || []).filter(f => fixKind(f) === 'jam'); }
+function fixPkgList(){ return (DB.fixed || []).filter(f => fixKind(f) === 'pkg'); }
+function fixPlainList(){ return (DB.fixed || []).filter(f => fixKind(f) === 'plain'); }
+function fixPayDay(f){
+  const d = Number(f && f.day);
+  if (d >= 1 && d <= 31) return d;
+  const n = Number(String((f && f.date) || '').slice(8, 10));
+  return (n >= 1 && n <= 31) ? n : 1;
+}
+function fixNextPay(f){
+  const day = fixPayDay(f);
+  const t = todayISO();
+  const y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)), d = Number(t.slice(8, 10));
+  const dim = new Date(y, m, 0).getDate();
+  const dd = Math.min(day, dim);
+  if (d <= dd) return t.slice(0, 7) + '-' + String(dd).padStart(2, '0');
+  const ny = (m === 12) ? y + 1 : y, nm = (m === 12) ? 1 : m + 1;
+  const dim2 = new Date(ny, nm, 0).getDate();
+  return ny + '-' + String(nm).padStart(2, '0') + '-' + String(Math.min(day, dim2)).padStart(2, '0');
+}
+function fixDayText(iso){
+  const s = String(iso || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '\u2014';
+  return Number(s.slice(8, 10)) + ' ' + (AR_MONTHS[Number(s.slice(5, 7)) - 1] || '');
+}
+/* شهور الجمعية من أول شهر قبض لحد شهر القبض (آخر شهر) */
+function jamRun(f){
+  const j = jamOf(f);
+  const end = /^\d{4}-\d{2}$/.test(String(j.end || '')) ? String(j.end) : '';
+  const paidSet = Array.isArray(f && f.paidMonths) ? f.paidMonths : [];
+  /* البداية: أقدم حاجة معروفة — تاريخ البند أو أقدم شهر مدفوع */
+  const marks = paidSet.slice();
+  if (f && f.date) marks.push(String(f.date).slice(0, 7));
+  marks.sort();
+  const startMk = marks.filter(x => /^\d{4}-\d{2}$/.test(x))[0] || todayISO().slice(0, 7);
+  if (!end) return { cells: [], paid: 0, end: '', startMk, paidSet };
+  let y = Number(startMk.slice(0, 4)), m = Number(startMk.slice(5, 7));
+  const ey = Number(end.slice(0, 4)), em = Number(end.slice(5, 7));
+  const cells = [];
+  while ((y * 12 + m) <= (ey * 12 + em) && cells.length < 24) {
+    cells.push(y + '-' + String(m).padStart(2, '0'));
+    m++; if (m > 12) { m = 1; y++; }
+  }
+  const paid = cells.filter(mk => paidSet.indexOf(mk) >= 0).length;
+  return { cells, paid, end, startMk, paidSet };
+}
+/* الباقة: مدة (28/30) + آخر دفعة + تذكير — التنتهي محسوبة من آخر دفعة + المدة */
+function pkgOf(f){ return (f && f.pkg && typeof f.pkg === 'object') ? f.pkg : {}; }
+function pkgDur(f){ const d = Number(pkgOf(f).dur); return (d === 28 || d === 30) ? d : 30; }
+function pkgLast(f){ const l = String(pkgOf(f).last || ''); return /^\d{4}-\d{2}-\d{2}$/.test(l) ? l : ''; }
+function pkgEnd(f){
+  const l = pkgLast(f);
+  if (!l) return '';
+  const d = new Date(l + 'T00:00:00');
+  if (isNaN(d)) return '';
+  d.setDate(d.getDate() + pkgDur(f));
+  return isoOf(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function pkgRem(f){ const r = String(pkgOf(f).rem || ''); return (r === 'd1' || r === 'd3' || r === 'd0') ? r : 'd3'; }
+function pkgDaysLeft(f){
+  const e = pkgEnd(f);
+  if (!e) return null;
+  const a = new Date(todayISO() + 'T00:00:00'), b = new Date(e + 'T00:00:00');
+  return Math.round((b - a) / 86400000);
+}
+function pkgStatus(f){
+  const dl = pkgDaysLeft(f);
+  if (dl === null) return { txt: 'حدّد آخر دفعة', cls: ' off' };
+  if (dl < 0) return { txt: 'خلصت', cls: ' warn' };
+  if (dl === 0) return { txt: 'هتخلص النهاردة', cls: ' warn' };
+  if (dl === 1) return { txt: 'هتخلص بكرة', cls: ' warn' };
+  if (dl <= 5) return { txt: 'هتخلص بعد ' + dl + ' أيام', cls: ' warn' };
+  return { txt: 'باقي ' + dl + ' يوم', cls: '' };
+}
+function fxcSel(list, selId, kind){
+  return `<div class="fxc-sw">${list.map(f => `<button type="button" class="${f.id === selId ? 'on' : ''}" data-act="fixSel" data-k="${kind}" data-id="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>`;
+}
+function fxcJamBody(f){
+  const run = jamRun(f);
+  const day = fixPayDay(f);
+  const left = jamLeftText(run.end);
+  /* الشهر الجاي = أول شهر مش مدفوع من الشهر الحالي — لو كله مدفوع، أول واحد مش مدفوع */
+  const nowMk = todayISO().slice(0, 7);
+  let nextIdx = -1;
+  run.cells.forEach((mk, i) => { if (nextIdx < 0 && mk >= nowMk && run.paidSet.indexOf(mk) < 0) nextIdx = i; });
+  if (nextIdx < 0) run.cells.forEach((mk, i) => { if (nextIdx < 0 && run.paidSet.indexOf(mk) < 0) nextIdx = i; });
+  const months = run.cells.map((mk, i) => {
+    const isEnd = mk === run.end, isPaid = run.paidSet.indexOf(mk) >= 0;
+    let cls = '', lab = String(i + 1);
+    if (isEnd) { cls = 'pay'; lab = '\u2605'; }
+    else if (isPaid) cls = 'on';
+    else if (i === nextIdx) cls = 'next';
+    return `<div class="${cls}">${lab}</div>`;
+  }).join('');
+  const tag = run.cells.length ? (run.paid + ' من ' + run.cells.length + ' مدفوع') : 'حدّد الشهور';
+  return `<div class="fxc-hd">
+      <span class="fxc-ic">${expIconSvg(f.icon || expIconKey(f.name), 18)}</span>
+      <button class="fxc-amt" type="button" data-act="fixedSheet" data-id="${esc(f.id)}">${money(Number(f.amount) || 0)} <i>ج.م</i></button>
+      <span class="fxc-tag${run.cells.length ? '' : ' off'}">${tag}</span>
+    </div>
+    ${months ? `<div class="fxc-months">${months}</div>` : ''}
+    <div class="fxc-ln"><s>يوم الدفع</s><div class="ctl">${[1, 5, 10, 15, 25].map(d => `<button class="fxc-p${d === day ? ' on' : ''}" type="button" data-act="fixDay" data-id="${esc(f.id)}" data-d="${d}">${d}</button>`).join('')}</div></div>
+    <div class="fxc-ln"><s>شهر القبض</s><div class="ctl"><button class="fxc-p two" type="button" data-act="jamPick" data-id="${esc(f.id)}" data-which="end">${run.end ? jamMonthLabel(run.end) : 'اختار الشهر'}</button>${left ? `<b>· ${left}</b>` : ''}</div></div>
+    <div class="fxc-ln"><s>الجاية</s><div class="ctl"><b>${fixDayText(fixNextPay(f))}</b></div></div>`;
+}
+function fxcPkgBody(f){
+  const dur = pkgDur(f), last = pkgLast(f), end = pkgEnd(f), rem = pkgRem(f);
+  const st = pkgStatus(f);
+  const remOpts = [['d1', 'قبل يوم'], ['d3', 'قبل 3 أيام'], ['d0', 'يوم الخلاص']];
+  return `<div class="fxc-hd">
+      <span class="fxc-ic">${expIconSvg(f.icon || expIconKey(f.name), 18)}</span>
+      <button class="fxc-amt" type="button" data-act="fixedSheet" data-id="${esc(f.id)}">${money(Number(f.amount) || 0)} <i>ج.م</i></button>
+      <span class="fxc-tag${st.cls}">${st.txt}</span>
+    </div>
+    <div class="fxc-ln"><s>المدة</s><div class="ctl"><div class="fxc-seg">${[28, 30].map(d => `<button type="button" class="${d === dur ? 'on' : ''}" data-act="pkgDur" data-id="${esc(f.id)}" data-d="${d}">${d} يوم</button>`).join('')}</div></div></div>
+    <div class="fxc-ln"><s>آخر دفعة</s><div class="ctl"><button class="fxc-p two" type="button" data-act="pkgLast" data-id="${esc(f.id)}">${last ? dmy(last) : 'اختار التاريخ'}</button></div></div>
+    ${end ? `<div class="fxc-ln"><s>تنتهي</s><div class="ctl"><b class="g">${dmy(end)}</b></div></div>` : ''}
+    <div class="fxc-ln"><s>التذكير</s><div class="ctl"><div class="fxc-seg">${remOpts.map(o => `<button type="button" class="${o[0] === rem ? 'on' : ''}" data-act="pkgRem" data-id="${esc(f.id)}" data-r="${o[0]}">${o[1]}</button>`).join('')}</div></div></div>`;
+}
+function expFixedCardsHTML(){
+  const D = expData();
+  const total = Number(D.fx) || 0;
+  const jams = fixJamList(), pkgs = fixPkgList(), plain = fixPlainList();
+  const jid = jams.some(f => f.id === S.jamSel) ? S.jamSel : (jams[0] ? jams[0].id : '');
+  const pid = pkgs.some(f => f.id === S.pkgSel) ? S.pkgSel : (pkgs[0] ? pkgs[0].id : '');
+  const badge = [jams.length ? jams.length + ' جمعية' : '', pkgs.length ? pkgs.length + (pkgs.length > 1 ? ' باقات' : ' باقة') : ''].filter(Boolean).join(' \u00B7 ');
+  const one = (list, id) => list.filter(f => f.id === id)[0] || list[0];
+  return `<div class="fxc">
+    <div class="fxc-sec"><b>الثابتة</b>${badge ? `<span>${badge}</span>` : ''}</div>
+    ${jams.length ? `<div class="fxc-card">${fxcSel(jams, jid, 'jam')}${fxcJamBody(one(jams, jid))}</div>` : ''}
+    ${pkgs.length ? `<div class="fxc-card">${fxcSel(pkgs, pid, 'pkg')}${fxcPkgBody(one(pkgs, pid))}</div>` : ''}
+    ${plain.length ? `<div class="fxc-rest">${plain.map(f => `<button class="fxc-rw" type="button" data-act="fixedSheet" data-id="${esc(f.id)}">
+        <span class="fxc-rwl"><b>${esc(f.name)}</b><s>يوم الدفع ${fixPayDay(f)} من كل شهر</s></span>
+        <b class="num fxc-rwa">${money(Number(f.amount) || 0)} <i>ج.م</i></b>
+      </button>`).join('')}</div>` : ''}
+    ${(!jams.length && !pkgs.length && !plain.length) ? '<div class="empty">مفيش بنود ثابتة</div>' : ''}
+    <div class="fxc-tot"><span>إجمالي الثابتة</span><b class="num">${money(total)} <i>ج.م</i></b></div>
+  </div>`;
+}
+/* آخر دفعة للباقة — تقويم زي باقي التطبيق */
+function pkgLastSheet(id){
+  const f = (DB.fixed || []).filter(x => x.id === id)[0];
+  if (!f) return;
+  const cur = pkgLast(f) || todayISO();
+  return modal('آخر دفعة', `
+    <div class="field"><label>تاريخ آخر دفعة</label>${dateFieldHTML('last', cur)}</div>
+    <div class="field" style="margin-bottom:0"><label>المدة</label><div class="fxc-seg">${[28, 30].map(d => `<button type="button" class="${d === pkgDur(f) ? 'on' : ''}" data-act="pkgDur" data-id="${esc(f.id)}" data-d="${d}">${d} يوم</button>`).join('')}</div></div>`,
+    v => {
+      const iso = String(v.last || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) { toast('اختار التاريخ'); return false; }
+      if (!f.pkg || typeof f.pkg !== 'object') f.pkg = {};
+      f.pkg.last = iso;
+      saveDB(); refreshExpKeep(); keepExpSoon(); toast('تمام');
+    }, 'حفظ');
+}
+/* قفل أي مودال بيقفل كل الشيتات — بنرجّع شاشة الثابتة بعدها */
+function keepExpSoon(){ setTimeout(() => { try { reopenExpSheet(); } catch(e){} }, 40); }
+function refreshExpKeep(){
+  const b = document.getElementById('expBody');
+  if (!b) return;
+  const y = b.scrollTop;
+  b.innerHTML = expSheetBodyHTML();
+  b.scrollTop = y;
+}
+
 /* شيت المصاريف في الشكل الجديد (صفحة واحدة): تابات ثابتة/متغيرة وقايمة بنود */
 function expSegSheetHTML(){
   const { D, fix, vr } = expItemsSorted();
   const seg = (S.seg === 'fixed') ? 'fixed' : 'var';
-  const rows = seg === 'fixed' ? fix : vr;
+  if (seg === 'fixed') return expFixedCardsHTML();
+  const rows = vr;
   const total = seg === 'fixed' ? (Number(D.fx) || 0) : (Number(D.vr) || 0);
   const row = it => `<button class="exE-row" data-act="${it.act}" data-id="${esc(it.id || '')}">
       <span class="exE-ic">${it.icon}</span>
@@ -673,7 +856,7 @@ function expSegSheetHTML(){
       ${it.bell ? `<span class="exE-bell">${remBell(it.bell)}</span>` : ''}
     </button>`;
   return `<div class="exS">
-    <div class="exS-tot"><span>${seg === 'fixed' ? 'إجمالي الثابتة' : 'إجمالي المتغيرة'}</span><b class="num">${money(total)} <i>ج.م</i></b></div>
+    <div class="exS-tot"><span>إجمالي المتغيرة</span><b class="num">${money(total)} <i>ج.م</i></b></div>
     <div class="exS-list">${rows.length ? rows.map(row).join('') : '<div class="empty">مفيش بنود</div>'}</div>
     <button class="exS-add" type="button" data-act="addVar">+ مصروف جديد</button>
   </div>`;
@@ -683,10 +866,11 @@ function expSheetBodyHTML(){
   if (ex === 'G' || ex === 'H' || ex === 'I') return expSegSheetHTML();
   return expensesHTML();
 }
-function openExp(){
+function openExp(noPush){
   const old = document.getElementById('expSheet');
   if (old) old.remove();
   S.seg = S.seg || 'var';
+  S.expWasOpen = true;
   const wrap = document.createElement('div');
   wrap.className = 'drawer-wrap'; wrap.id = 'expSheet';
   wrap.innerHTML = `
@@ -699,9 +883,11 @@ function openExp(){
       <div class="log-body" id="expBody">${expSheetBodyHTML()}</div>
     </div>`;
   document.getElementById('app').appendChild(wrap);
-  sheetHistoryPush();
+  if (!noPush) sheetHistoryPush();
 }
-function closeExp(){ const w = document.getElementById('expSheet'); if (!w) return; w.remove(); sheetHistoryPop(); }
+/* أي حفظ جوه شاشة الثابتة: الشاشة تفضل مفتوحة زي ما هي */
+function reopenExpSheet(){ if (S.seg && !document.getElementById('expSheet')) openExp(true); }
+function closeExp(){ const w = document.getElementById('expSheet'); if (!w) return; S.expWasOpen = false; w.remove(); sheetHistoryPop(); }
 function refreshExp(){
   const b = document.getElementById('expBody');
   if (b) b.innerHTML = expSheetBodyHTML();
@@ -1249,6 +1435,7 @@ function expIconKey(name, fallback){
     [/مشتريات البيت|بقالة|سوبر ماركت|سوبرماركت|هايبر|جملة/, 'cart'],
     [/مياه|مياه الشرب|مياه معدنية/, 'water'],
     [/شاي|شاى/, 'tea'],
+    [/باق[ةه]/, 'phone'],
     [/لحمة|لحم|فراخ|دجاج|سمك|كفتة/, 'meat'],
     [/خضار|خضرة|طماطم|بطاطس|بصل/, 'veg']
   ];
@@ -4239,11 +4426,11 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const act = el.dataset.act;
-  if (act === 'jamAddPay') return jamAddPay(el.dataset.id);
-  if (act === 'jamDelPay') return jamDelPay(el.dataset.id, el.dataset.mk);
+  if (act === 'jamAddPay') { jamAddPay(el.dataset.id); return reopenExpSheet(); }
+  if (act === 'jamDelPay') { jamDelPay(el.dataset.id, el.dataset.mk); return reopenExpSheet(); }
   if (act === 'jamPick') return jamPickSheet(el.dataset.id, el.dataset.which);
-  if (act === 'jamSave') return jamSave(el.dataset.id, el.dataset.which);
-  if (act === 'jamClear') return jamClear(el.dataset.id, el.dataset.which);
+  if (act === 'jamSave') { jamSave(el.dataset.id, el.dataset.which); return reopenExpSheet(); }
+  if (act === 'jamClear') { jamClear(el.dataset.id, el.dataset.which); return reopenExpSheet(); }
   if (act === 'remindSheet') return remindSheet(el.dataset.key);
   if (act === 'remSwitch') { el.classList.toggle('on'); el.setAttribute('aria-pressed', el.classList.contains('on') ? 'true' : 'false'); return; }
   if (act === 'remSave') return remSave(el.dataset.key);
@@ -4312,6 +4499,38 @@ document.addEventListener('click', e => {
   if (act === 'toggleFixed') {
     const f = DB.fixed.find(x => x.id === el.dataset.id) || DB.fixed[Number(el.dataset.i)];
     if (f) { const mk = monthKeyNow(); const on = !fixedPaid(f, mk); setFixedPaid(f, mk, on); toast(on ? 'مدفوع ✓' : 'اتشال'); render(); }
+    return;
+  }
+  if (act === 'fixSel') {
+    if (el.dataset.k === 'jam') S.jamSel = el.dataset.id; else S.pkgSel = el.dataset.id;
+    return refreshExpKeep();
+  }
+  if (act === 'fixDay') {
+    const f = DB.fixed.find(x => x.id === el.dataset.id);
+    if (!f) return;
+    f.day = Number(el.dataset.d) || 1;
+    saveDB(); return refreshExpKeep();
+  }
+  if (act === 'pkgDur') {
+    const f = DB.fixed.find(x => x.id === el.dataset.id);
+    if (!f) return;
+    if (!f.pkg || typeof f.pkg !== 'object') f.pkg = {};
+    f.pkg.dur = (Number(el.dataset.d) === 28) ? 28 : 30;
+    saveDB(); return refreshExpKeep();
+  }
+  if (act === 'pkgLast') return pkgLastSheet(el.dataset.id);
+  if (act === 'pkgRem') {
+    const f = DB.fixed.find(x => x.id === el.dataset.id);
+    if (!f) return;
+    if (!f.pkg || typeof f.pkg !== 'object') f.pkg = {};
+    f.pkg.rem = el.dataset.r || 'd3';
+    saveDB(); return refreshExpKeep();
+  }
+  if (act === 'fixKindSet') {
+    const f = DB.fixed.find(x => x.id === el.dataset.id);
+    if (!f) return;
+    f.kind = el.dataset.k || 'plain';
+    saveDB(); closeModal(); refreshExpKeep(); render(); reopenExpSheet(); keepExpSoon(); toast('تمام');
     return;
   }
   if (act === 'fixedSheet') return fixedSheet(el.dataset.id);
@@ -4417,6 +4636,7 @@ document.addEventListener('click', e => {
       <div class="field"><label>البند</label><input class="input" data-mk="name" value="${esc(f.name)}"></div>
       <div class="grid2"><div class="field"><label>المبلغ</label><input class="input" type="text" inputmode="decimal" data-mk="amount" value="${esc(f.amount)}"></div>
       <div class="field"><label>التاريخ</label>${dateFieldHTML('date', f.date || todayISO())}</div></div>
+      <div class="field"><label>النوع</label><div class="fxc-seg">${[['plain', 'عادي'], ['jam', 'جمعية'], ['pkg', 'باقة']].map(o => `<button type="button" class="${fixKind(f) === o[0] ? 'on' : ''}" data-act="fixKindSet" data-id="${esc(f.id)}" data-k="${o[0]}">${o[1]}</button>`).join('')}</div></div>
       ${iconPickHTML(f.icon || expIconKey(f.name))}`,
       v => { if (!v.name) { toast('اكتب اسم البند'); return false; }
         f.name = v.name; f.amount = Number(v.amount)||0; f.date = v.date || f.date; if (v.icon) f.icon = v.icon; saveDB(); toast('تم التعديل ✓'); render(); },
