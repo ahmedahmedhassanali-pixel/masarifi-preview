@@ -94,6 +94,11 @@ function tAr(s){
 }
 var AR_CH = /[\u0600-\u06FF]/;
 var SKIP_TAGS = {SCRIPT:1,STYLE:1,TEXTAREA:1,INPUT:1,OPTION:1,CODE:1};
+/* v359: بنحفظ النص العربي الأصلي قبل أي ترجمة، عشان الرجوع لعربي يرجّعه بالحرف
+   حتى في الحاجات اللي مش بتتعاد رسمها (الهيدر، القايمة الجانبية، أي نص ثابت) */
+var _AR_TXT = new WeakMap();    /* text node -> original nodeValue */
+var _AR_ATTR = new WeakMap();   /* element -> {attr: original value} */
+var _AR_EL = new WeakMap();     /* option/عنصر -> original textContent */
 function translateNodeText(node){
   var v = node.nodeValue;
   if (!v || !AR_CH.test(v)) return;
@@ -102,14 +107,46 @@ function translateNodeText(node){
   var core = m[2];
   if (!AR_CH.test(core)) return;
   var out = tAr(core);
-  if (out !== core) node.nodeValue = m[1] + out + m[3];
+  if (out !== core) {
+    if (!_AR_TXT.has(node)) _AR_TXT.set(node, v);
+    node.nodeValue = m[1] + out + m[3];
+  }
+}
+function restoreTree(root){
+  if (!root) return;
+  if (root.nodeType === 3){
+    if (_AR_TXT.has(root)) { root.nodeValue = _AR_TXT.get(root); _AR_TXT['delete'](root); }
+    return;
+  }
+  if (root.nodeType !== 1) return;
+  var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  var n; while (n = w.nextNode()) {
+    if (_AR_TXT.has(n)) { n.nodeValue = _AR_TXT.get(n); _AR_TXT['delete'](n); }
+  }
+  if (_AR_EL.has(root)) { root.textContent = _AR_EL.get(root); _AR_EL['delete'](root); }
+  var els = root.querySelectorAll('[placeholder],[title],[aria-label]');
+  for (var i=0;i<els.length;i++){
+    var e = els[i], rec = _AR_ATTR.get(e);
+    if (!rec) continue;
+    for (var k in rec) { if (Object.prototype.hasOwnProperty.call(rec, k)) e.setAttribute(k, rec[k]); }
+    _AR_ATTR['delete'](e);
+  }
+  var opts = root.querySelectorAll('option');
+  for (var j=0;j<opts.length;j++){
+    var o = opts[j];
+    if (_AR_EL.has(o)) { o.textContent = _AR_EL.get(o); _AR_EL['delete'](o); }
+  }
+}
+function restoreAll(){
+  try { restoreTree(document.body); } catch(e) {}
+  try { if (document.title && AR_CH.test(document.title) === false) document.title = 'مصاريفي وأوبر'; } catch(e) {}
 }
 function translateTree(root){
   if (!root || currentLang() !== 'en') return;
   if (root.nodeType === 3){ translateNodeText(root); return; }
   if (root.nodeType !== 1) return;
   if (SKIP_TAGS[root.tagName]) {
-    if (root.tagName === 'OPTION'){ var t = tAr(root.textContent); if (t !== root.textContent) root.textContent = t; }
+    if (root.tagName === 'OPTION'){ var t = tAr(root.textContent); if (t !== root.textContent) { if (!_AR_EL.has(root)) _AR_EL.set(root, root.textContent); root.textContent = t; } }
     return;
   }
   var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
@@ -119,11 +156,19 @@ function translateTree(root){
     var e = els[i];
     ['placeholder','title','aria-label'].forEach(function(a){
       var v = e.getAttribute(a);
-      if (v && AR_CH.test(v)){ var tv = tAr(v); if (tv !== v) e.setAttribute(a, tv); }
+      if (v && AR_CH.test(v)){
+        var tv = tAr(v);
+        if (tv !== v) {
+          var rec = _AR_ATTR.get(e);
+          if (!rec) { rec = {}; _AR_ATTR.set(e, rec); }
+          if (rec[a] === undefined) rec[a] = v;
+          e.setAttribute(a, tv);
+        }
+      }
     });
   }
   var opts = root.querySelectorAll('option');
-  for (var k=0;k<opts.length;k++){ var o = opts[k]; var ot = tAr(o.textContent); if (ot !== o.textContent) o.textContent = ot; }
+  for (var k=0;k<opts.length;k++){ var o = opts[k]; var ot = tAr(o.textContent); if (ot !== o.textContent) { if (!_AR_EL.has(o)) _AR_EL.set(o, o.textContent); o.textContent = ot; } }
 }
 var _i18nBusy = false;
 function syncTranslate(){
@@ -150,7 +195,11 @@ function applyLang(l){
   } catch(e){}
   try { document.title = l === 'en' ? 'Masarifi & Uber' : 'مصاريفي وأوبر'; } catch(e){}
   if (l === 'en'){ scheduleTranslate(); setTimeout(scheduleTranslate, 120); }
-  else { try { if (typeof render === 'function') render(); } catch(e){} }
+  else {
+    try { restoreAll(); } catch(e){}
+    try { if (typeof render === 'function') render(); } catch(e){}
+    setTimeout(function(){ try { restoreAll(); } catch(e){} }, 60);
+  }
 }
 function toggleLang(){
   var next = currentLang() === 'en' ? 'ar' : 'en';
