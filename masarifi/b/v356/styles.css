@@ -1,5 +1,5 @@
-@font-face{font-family:Cairo;font-weight:200 900;font-display:swap;src:url(../../fonts/cairo-var-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC}
-@font-face{font-family:Cairo;font-weight:200 900;font-display:swap;src:url(../../fonts/cairo-var-lat.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:Cairo;font-weight:200 900;font-display:swap;src:url(fonts/cairo-var-ar.woff2) format('woff2');unicode-range:U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC}
+@font-face{font-family:Cairo;font-weight:200 900;font-display:swap;src:url(fonts/cairo-var-lat.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{
   --green:#136F54;
   --green-dk:#0E5741;
@@ -2785,3 +2785,18 @@ html[data-font="old"] body,html[data-font="old"] .num,html[data-font="old"] butt
 .mk-none{font-size:12px;font-weight:800;color:var(--muted)}
 .mk-addrow{display:flex;align-items:center;gap:8px}
 .mk-addrow .input{flex:1 1 auto;min-width:0}
+
+/* ===== v356: منتقي الشهر العربي (بدل منتقي المتصفح الإنجليزي) ===== */
+.mkm{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:right;cursor:pointer;font-weight:700}
+.mkm .mkm-t{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkm svg{color:var(--muted);flex:0 0 auto}
+.mk-addrow .mkm{flex:1;min-width:0}
+.mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:2px 0 12px}
+.mp-m{height:52px;border:1.5px solid var(--line);background:#fff;border-radius:14px;font-family:inherit;
+  font-size:15.5px;font-weight:800;color:var(--ink);cursor:pointer}
+.mp-m.on{background:var(--green);color:#fff;border-color:var(--green)}
+.rem-fld-m{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+html[data-theme="dark"] .mp-m{background:#1C1F23;border-color:#30343A;color:#F5F6F7}
+html[data-theme="dark"] .mp-m.on{background:#22C55E;color:#06180D;border-color:#22C55E}
+/* v356: جمعية شهورها كتير — الشريط يتقسم صفوف بدل ما يزحم */
+.fxc-months.many{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
